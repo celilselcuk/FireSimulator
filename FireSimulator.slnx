@@ -1,5 +1,5 @@
 <Solution>
   <Project Path="FireSimulator.App/FireSimulator.App.csproj" />
-  <Project Path="FireSimulator.Console/FireSimulator.Console.csproj" />
+  <Project Path="FireSimulator.Console/FireSimulator.ConsoleApp.csproj" />
   <Project Path="FireSimulator.Core/FireSimulator.Core.csproj" />
 </Solution>
