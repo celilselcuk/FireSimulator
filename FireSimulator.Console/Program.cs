@@ -45,8 +45,13 @@ namespace FireSimulator.ConsoleApp
             {
                 if (x!= 9 && x != 10)//gap
                 {
-                    floor.SetElement(x, 1, new Wall());
+                    floor.SetElement(x, 8, new Wall());
                 }
+            }
+
+            for (int x = 0; x < floor.Width; x++)//build the walll
+            {
+                floor.SetElement(x, 5, new Wall());
             }
             //test for stopping the fire from spreading diagonally through walls WORKS :)
             //floor.SetElement(10, 7, new Wall());
