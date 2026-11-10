@@ -6,8 +6,8 @@ namespace FireSimulator.Core
 {
     public enum CellState
     {
-        Unburned,
-        Burning,
-        BurnedOut
+        Unburned=0,
+        Burning=1,
+        BurnedOut=2
     }
 }

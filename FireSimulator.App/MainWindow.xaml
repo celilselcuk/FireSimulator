@@ -5,8 +5,38 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:FireSimulator.App"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
+        Title="Fire Simulator" Height="800" Width="1200">
     <Grid>
+        <DockPanel>
+            <StackPanel x:Name ="ControlPanel" DockPanel.Dock="Right" Width="180">
+                <Button
+                    Content="Start Simulation" Click="ClickStartSimulationButton">
+                </Button>
+                <Button
+                    Content="Pause Simulation" Click="ClickPauseSimulationButton">
+                </Button>
+                <Button
+                    Content="Reset Simulation" Click="ClickResetSimulationButton">
+                </Button>
+                <Button
+                    Content="Show Evacuation Path" Click="ClickShowEvacPathButton">
+                </Button>
 
+                <TextBlock x:Name="RouteInfo" Margin="4,8" TextWrapping="Wrap"></TextBlock>
+                <TextBlock Text="Step delay (ms)"></TextBlock>
+                <Slider x:Name="StepDelaySlider" Minimum="50" Maximum="1000" Value="350" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ChangeStepDelay"></Slider>
+                <TextBlock Text="{Binding ElementName=StepDelaySlider, Path=Value}"></TextBlock>
+                
+                <TextBlock Text="Fire Overview" FontWeight="Bold" Margin="4,10,4,2"></TextBlock>
+                <StackPanel x:Name="OverviewPanel" Margin="4,0"></StackPanel>
+
+                <RadioButton x:Name="ManualIgnition" Content="Manually start a fire" GroupName="FireOrigin" IsChecked="True"></RadioButton>
+                <RadioButton x:Name="AutomaticIgnition" Content="Automatic kitchen fire" GroupName="FireOrigin"></RadioButton>
+            </StackPanel>
+
+            <Canvas x:Name="FloorCanvas" Background="Transparent" MouseLeftButtonDown="BurnFloorButton" MouseRightButtonDown="PlacePersonButton">
+                <!--stuff-->
+            </Canvas>
+        </DockPanel>
     </Grid>
 </Window>

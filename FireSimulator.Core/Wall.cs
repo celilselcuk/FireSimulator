@@ -8,7 +8,7 @@ namespace FireSimulator.Core
     {
         public override double Flammability
         {
-            get { return 0; } //deals with canIgnite() as 0 > 0 is false so cannot ignite
+            get { return 0; }
         }
 
         public override int BurnDuration
