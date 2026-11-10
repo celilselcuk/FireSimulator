@@ -79,8 +79,51 @@ namespace FireSimulator.Core
             GetCell(x, y).Ignite();
         }
 
+        public void UpdateHeat()
+        {
+            double heatTransferRate = 0.085;
+            double coolingRate = 0.15;
+            double[,] heatDeltas = new double[Width, Height];
+
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    Cell source = GetCell(x, y);
+                    if (source.State != CellState.Burning) continue;
+
+                    foreach (var (neighbourX, neighbourY) in GetNeighbours(x, y))
+                    {
+                        Cell target = GetCell(neighbourX, neighbourY);
+                        if (target.Element is Outside || target.State == CellState.Burning) continue;
+
+                        double rate = heatTransferRate;
+                        if (neighbourX != x && neighbourY != y)
+                        {
+                            rate = rate / Math.Sqrt(2);
+                        }
+
+                        heatDeltas[neighbourX, neighbourY] += rate * (source.Temperature - target.Temperature);
+                    }
+                }
+            }
+
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    Cell cell = GetCell(x, y);
+                    if (cell.State == CellState.Burning) continue;
+
+                    cell.AddHeat(heatDeltas[x, y]);
+                    cell.CoolDown(cell.AmbientTemp, coolingRate);
+                }
+            }
+        }
+
         public void Step(FireType fireType) 
         {
+            UpdateHeat();
             List<(int x, int y)> exposedCells = new List<(int x, int y)>();
             List<(int x, int y)> CellsToIgnite = new List<(int x, int y)>();
 

@@ -163,6 +163,8 @@ namespace FireSimulator.App
                     }
                     cellRect.Visibility = Visibility.Visible;
 
+                    cellRect.ToolTip = $"{cell.Element.GetType().Name} · {cell.State}\nTemperature: {cell.Temperature:F0} °C";
+
                     if (cell.State == CellState.Burning)
                     {
                         if (building.currentFireType is FlammableLiquidFire)
@@ -262,7 +264,8 @@ namespace FireSimulator.App
                     }
 
                     string instruction = $"Take the stairs at ({curCell.x}, {curCell.y}) {direction} to floor {futureCell.floorNumber}.";
-                    rectangles[curCell.x, curCell.y].ToolTip = instruction;
+                    Rectangle stairRect = rectangles[curCell.x, curCell.y];
+                    stairRect.ToolTip = $"{stairRect.ToolTip}\n{instruction}";
                     information.Add(instruction);
                 }
             }
