@@ -79,7 +79,7 @@ namespace FireSimulator.Core
             GetCell(x, y).Ignite();
         }
 
-        public void Step() 
+        public void Step(FireType fireType) 
         {
             List<(int x, int y)> exposedCells = new List<(int x, int y)>();
             List<(int x, int y)> CellsToIgnite = new List<(int x, int y)>();
@@ -115,7 +115,9 @@ namespace FireSimulator.Core
 
                 if (neighbour.Element.canIgnite())
                 {
-                    if (_rand.NextDouble() < neighbour.Element.Flammability)
+                    double chanceToIgnite = neighbour.Element.Flammability * fireType.SpreadMultiplier;
+                    chanceToIgnite = Math.Clamp(chanceToIgnite, 0, 1);
+                    if (_rand.NextDouble() < chanceToIgnite)
                     {
                         CellsToIgnite.Add((x, y));
                     }

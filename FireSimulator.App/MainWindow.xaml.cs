@@ -32,7 +32,8 @@ namespace FireSimulator.App
         private int cellSize = 20;
         private Rectangle[,] rectangles = new Rectangle[0, 0];
         private DispatcherTimer timer;
-        private string pathToBuildings = "FloorPlans/Building2";
+        private int simulationStep = 0;
+        private string pathToBuildings = System.IO.Path.Combine(AppContext.BaseDirectory, "FloorPlans", "Building2");
         private bool runningSim = false;
         private TextBlock[] OverviewOfFloor;
 
@@ -42,6 +43,13 @@ namespace FireSimulator.App
 
             building = FloorPlanLoader.LoadBuilding(pathToBuildings, 1);
             Title = $"Fire Simulator - {building.FloorCount} floors loaded";
+
+            FireTypeSelector.DisplayMemberPath = nameof(FireType.Name);
+            FireTypeSelector.Items.Add(building.currentFireType);
+            FireTypeSelector.Items.Add(new FlammableLiquidFire());
+            FireTypeSelector.Items.Add(new CookingOilFire());
+            FireTypeSelector.SelectedIndex = 0;
+            FireTypeSelector.SelectionChanged += ChangeFireType;
 
             CreateGrid();
             CreateFloorOverview();
@@ -61,6 +69,13 @@ namespace FireSimulator.App
             timer.Tick += TimeTicker;
         }
 
+        private void ChangeFireType(object sender, SelectionChangedEventArgs e)
+        {
+            if (FireTypeSelector.SelectedItem is FireType selectedFireType)
+            {
+                building.currentFireType = selectedFireType;
+            }
+        }
         private void CreateFloorOverview()
         {
             OverviewOfFloor = new TextBlock[building.FloorCount];
@@ -97,6 +112,8 @@ namespace FireSimulator.App
         private void TimeTicker(object sender, EventArgs e)
         {
             building.Step();
+            simulationStep++;
+            SimulationFrameNumberText.Text = $"Simulation step: {simulationStep}";
             RefreshGrid();
         }
 
@@ -144,12 +161,22 @@ namespace FireSimulator.App
                         cellRect.Visibility = Visibility.Hidden;
                         continue;
                     }
-                    
                     cellRect.Visibility = Visibility.Visible;
 
                     if (cell.State == CellState.Burning)
                     {
-                        cellRect.Fill = Brushes.Orange;
+                        if (building.currentFireType is FlammableLiquidFire)
+                        {
+                            cellRect.Fill = Brushes.Red;
+                        }
+                        else if (building.currentFireType is CookingOilFire)
+                        {
+                            cellRect.Fill = Brushes.Gold;
+                        }
+                        else
+                        {
+                            cellRect.Fill = Brushes.Orange; //solid fuel fire
+                        }
                     }
                     else if (cell.State == CellState.BurnedOut)
                     {
@@ -178,6 +205,10 @@ namespace FireSimulator.App
                     else if (cell.Element is Kitchen)
                     {
                         cellRect.Fill = Brushes.Beige;
+                    }
+                    else if (cell.Element is ElectricalObject)
+                    {
+                        cellRect.Fill = Brushes.DarkOrchid;
                     }
                     else if (cell.Element is OpenFloor && cell.Element.Flammability == 0.6) //door
                     {
@@ -254,7 +285,6 @@ namespace FireSimulator.App
             {
                 return;
             }
-
             timer.Interval = TimeSpan.FromMilliseconds(e.NewValue);
         }
 
@@ -262,14 +292,20 @@ namespace FireSimulator.App
         {
             if (!runningSim)
             {
-                if (AutomaticIgnition.IsChecked == true && !IgniteRandomKitchenCell())
+                if (AutomaticKitchenIgnition.IsChecked == true && !IgniteRandomCell(false))
+                {
+                    return;
+                }
+                else if (AutomaticElectricalIgnition.IsChecked == true && !IgniteRandomCell(true))
                 {
                     return;
                 }
 
                 runningSim = true;
                 ManualIgnition.IsEnabled = false;
-                AutomaticIgnition.IsEnabled = false;
+                AutomaticKitchenIgnition.IsEnabled = false;
+                AutomaticElectricalIgnition.IsEnabled = false;
+                FireTypeSelector.IsEnabled = false;
             }
 
             currentPath.Clear();
@@ -285,6 +321,8 @@ namespace FireSimulator.App
         private void ClickResetSimulationButton(object sender, RoutedEventArgs e)
         {
             timer.Stop();
+            simulationStep = 0;
+            SimulationFrameNumberText.Text = $"Simulation step: 0";
             building = FloorPlanLoader.LoadBuilding(pathToBuildings, 1);
             currentPath.Clear();
             personFloorNumber = -1;
@@ -292,7 +330,10 @@ namespace FireSimulator.App
             personY = -1;
             runningSim = false;
             ManualIgnition.IsEnabled = true;
-            AutomaticIgnition.IsEnabled = true;
+            AutomaticKitchenIgnition.IsEnabled = true;
+            AutomaticElectricalIgnition.IsEnabled = true;
+            FireTypeSelector.SelectedIndex = 0;
+            FireTypeSelector.IsEnabled = true;
             RefreshGrid();
         }
 
@@ -315,10 +356,10 @@ namespace FireSimulator.App
                 MessageBox.Show("You can't just burn the person already");
                 return;
             }
-            else if (AutomaticIgnition.IsChecked == true)
+            else if (ManualIgnition.IsChecked == false)
             {
                 System.Media.SystemSounds.Beep.Play();
-                MessageBox.Show("You can't manually start a fire when automatic kitchen fire is selected");
+                MessageBox.Show("You can't manually start a fire when an automatic fire is selected");
                 return;
             }
             else
@@ -372,9 +413,9 @@ namespace FireSimulator.App
             if (currentPath.Count == 0) RouteInfo.Text = "No route to exit is possible from this location";
         }
 
-        private List<(int floorNumber, int x, int y)> FindKitchenCells()
+        private List<(int floorNumber, int x, int y)> FindIgnitionCells(bool electricalButtonPressed)
         {
-            List<(int floorNumber, int x, int y)> kitchens = new();
+            List<(int floorNumber, int x, int y)> cellsToIgnite = new List<(int floorNumber, int x, int y)>();
 
             for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
             {
@@ -385,28 +426,32 @@ namespace FireSimulator.App
                     for (int x = 0; x < floor.Width; x++)
                     {
                         Cell cell = floor.GetCell(x, y);
-                        if (cell.Element is Kitchen && cell.State == CellState.Unburned)
+                        if (electricalButtonPressed && cell.Element is ElectricalObject)
                         {
-                            kitchens.Add((floorNumber, x, y));
+                            cellsToIgnite.Add((floorNumber, x, y));
+                        }
+                        else if (!electricalButtonPressed && cell.Element is Kitchen)
+                        {
+                            cellsToIgnite.Add((floorNumber, x, y));
                         }
                     }
                 }
             }
-            return kitchens;
+            return cellsToIgnite;
         }
 
-        private bool IgniteRandomKitchenCell()
+        private bool IgniteRandomCell(bool electricalButtonPressed)
         {
-            var kitchens = FindKitchenCells();
-            if (kitchens.Count == 0)
+            var cellsToIgnite = FindIgnitionCells(electricalButtonPressed);
+            if (cellsToIgnite.Count == 0)
             {
                 System.Media.SystemSounds.Beep.Play();
                 MessageBox.Show("There are no kitchen cells or they've all burnt away");
                 return false;
             }
 
-            int location = RandomFire.Next(kitchens.Count);
-            var aboutToIgniteKitchenCell = kitchens[location];
+            int location = RandomFire.Next(cellsToIgnite.Count);
+            var aboutToIgniteKitchenCell = cellsToIgnite[location];
             Floor floor = building.GetFloor(aboutToIgniteKitchenCell.floorNumber);
             floor.Ignite(aboutToIgniteKitchenCell.x, aboutToIgniteKitchenCell.y);
 

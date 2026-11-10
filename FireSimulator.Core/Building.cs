@@ -10,6 +10,7 @@ namespace FireSimulator.Core
         private readonly Random verticalSpreadRandom;
 
         public int FloorCount { get { return floors.Count; } }
+        public FireType currentFireType { get; set; } = new SolidFuelFire();
         public Building(List<Floor> tempFloors, int? seed = null)
         {
             if (tempFloors == null) throw new ArgumentNullException(nameof(tempFloors));
@@ -42,7 +43,7 @@ namespace FireSimulator.Core
         {
             foreach(Floor floor in floors) //internal spread within each floor
             {
-                floor.Step();
+                floor.Step(currentFireType);
             }
 
             List<(int floorNumber, int x, int y)> stairwellsToIgnite = new List<(int floorNumber, int x, int y)>();
@@ -65,7 +66,8 @@ namespace FireSimulator.Core
 
                                 if (stairwellAbove.Element is Stairwell && stairwellAbove.State == CellState.Unburned)
                                 {
-                                    double spreadUpChance = stairwellAbove.Element.Flammability * 2;
+                                    double spreadUpChance = stairwellAbove.Element.Flammability * 2 * currentFireType.SpreadMultiplier;
+                                    spreadUpChance = Math.Clamp(spreadUpChance, 0, 1);
                                     if (verticalSpreadRandom.NextDouble() < spreadUpChance)
                                     {
                                         stairwellsToIgnite.Add((floorNumber + 1, x, y));
@@ -79,8 +81,8 @@ namespace FireSimulator.Core
 
                                 if (stairwellBelow.Element is Stairwell && stairwellBelow.State == CellState.Unburned)
                                 {
-                                    double spreadDownChance = stairwellBelow.Element.Flammability * 0.7;
-
+                                    double spreadDownChance = stairwellBelow.Element.Flammability * 0.7 * currentFireType.SpreadMultiplier;
+                                    spreadDownChance = Math.Clamp(spreadDownChance, 0, 1);
                                     if (verticalSpreadRandom.NextDouble() < spreadDownChance)
                                     {
                                         stairwellsToIgnite.Add((floorNumber - 1, x, y));

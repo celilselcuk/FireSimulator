@@ -233,9 +233,9 @@ namespace FireSimulator.ConsoleApp
             int seed = 1;
             string buildingFolderPath = "FloorPlans/Building2";
             Building building = FloorPlanLoader.LoadBuilding(buildingFolderPath, seed);
-            int personFloorLocation = 2;
-            int personX = 15;
-            int personY = 3;
+            //int personFloorLocation = 2;
+            //int personX = 15;
+            //int personY = 3;
 
             //List<(int floorNumber, int x, int y)> pathToExit = EvacuationPathFinder.PathFinding(building, personFloorLocation, personX, personY);
             //Console.Clear();
