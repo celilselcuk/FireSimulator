@@ -50,7 +50,7 @@ namespace FireSimulator.Core
 
             double heatTransferRate = 0.085;
             double upwardRate = heatTransferRate * 2.0;
-            double downwardRate = heatTransferRate * 0.7;
+            double downwardRate = heatTransferRate * 1.4;
 
             List<(Cell landing, double heat)> heatToAdd = new List<(Cell landing, double heat)>();
 
