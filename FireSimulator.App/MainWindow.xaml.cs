@@ -10,6 +10,9 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 using FireSimulator.Core;
 using System.Windows.Threading;
+using System.IO;
+using System.Security.Cryptography;
+using System.Windows.Media.Media3D;
 
 
 
@@ -35,7 +38,7 @@ namespace FireSimulator.App
         private SolidColorBrush gridColour = new SolidColorBrush(Color.FromRgb(200, 200, 200));
         private List<Rectangle[,]> floorRectangles = new List<Rectangle[,]>();
         private DispatcherTimer timer;
-        private string pathToBuildings = System.IO.Path.Combine(AppContext.BaseDirectory, "FloorPlans", "Building2");
+        private string pathToBuildings = "";
         private bool runningSim = false;
         private TextBlock[] OverviewOfFloor;
 
@@ -43,32 +46,42 @@ namespace FireSimulator.App
         {
             InitializeComponent();
 
-            building = FloorPlanLoader.LoadBuilding(pathToBuildings, 1);
-            Title = $"Fire Simulator - {building.FloorCount} floors loaded - Viewing all floors";
-
-            FireTypeSelector.DisplayMemberPath = nameof(FireType.Name);
-            FireTypeSelector.Items.Add(building.currentFireType);
-            FireTypeSelector.Items.Add(new FlammableLiquidFire());
-            FireTypeSelector.Items.Add(new CookingOilFire());
-            FireTypeSelector.SelectedIndex = 0;
-            FireTypeSelector.SelectionChanged += ChangeFireType;
-
-            CreateGrid();
-            CreateFloorOverview();
-            RefreshGrid();
-
-            for (int floorNumber = building.FloorCount - 1; floorNumber >= 0; floorNumber--)
-            {
-                Button switchFloorButton = new Button();
-                switchFloorButton.Content = $"Floor {floorNumber}";
-                switchFloorButton.Tag = floorNumber;
-                switchFloorButton.Click += ClickSwitchFloorButton;
-                ControlPanel.Children.Add(switchFloorButton);
-            }
-
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMilliseconds(StepDelaySlider.Value);
             timer.Tick += TimeTicker;
+
+            FireTypeSelector.DisplayMemberPath = nameof(FireType.Name);
+            FireTypeSelector.Items.Add(new SolidFuelFire());
+            FireTypeSelector.Items.Add(new FlammableLiquidFire());
+            FireTypeSelector.Items.Add(new CookingOilFire());
+            FireTypeSelector.SelectionChanged += ChangeFireType;
+
+            string floorPlansFolder = System.IO.Path.Combine(AppContext.BaseDirectory, "FloorPlans");
+            if (Directory.Exists(floorPlansFolder))
+            {
+                BuildingSelector.DisplayMemberPath = nameof(DirectoryInfo.Name);
+
+                foreach (string folder in Directory.GetDirectories(floorPlansFolder))
+                {
+                    BuildingSelector.Items.Add(new DirectoryInfo(folder));
+                }
+            }
+            if (BuildingSelector.Items.Count == 0)
+            {
+                MessageBox.Show("No building folders were found in the FloorPlans folder");
+                return;
+            }
+
+            BuildingSelector.SelectionChanged += ChangeBuilding;
+            BuildingSelector.SelectedIndex = 0;
+        }
+
+        private void ChangeBuilding(object sender, SelectionChangedEventArgs e)
+        {
+            if (BuildingSelector.SelectedItem is DirectoryInfo selectedFolder)
+            {
+                LoadSelectedBuilding(selectedFolder.FullName);
+            }
         }
 
         private void ChangeFireType(object sender, SelectionChangedEventArgs e)
@@ -136,6 +149,46 @@ namespace FireSimulator.App
         {
             building.Step();
             RefreshGrid();
+        }
+
+        private void LoadSelectedBuilding(string folderPath)
+        {
+            timer.Stop();
+
+            building = FloorPlanLoader.LoadBuilding(folderPath, 1);
+            pathToBuildings = folderPath;
+
+            RandomFire = new Random(1);
+            currentFloorNumber = 0;
+            singleFloorView = false;
+            runningSim = false;
+            personFloorNumber = -1;
+            personX = -1;
+            personY = -1;
+            currentPath.Clear();
+
+            ManualIgnition.IsEnabled = true;
+            AutomaticKitchenIgnition.IsEnabled = true;
+            AutomaticElectricalIgnition.IsEnabled = true;
+            ManualIgnition.IsChecked = true;
+            FireTypeSelector.IsEnabled = true;
+            FireTypeSelector.SelectedIndex = 0;
+
+            CreateGrid();
+            OverviewPanel.Children.Clear();
+            CreateFloorOverview();
+            FloorButtonsPanel.Children.Clear();
+
+            for (int floorNumber = building.FloorCount - 1; floorNumber >= 0; floorNumber--)
+            {
+                Button switchFloorButton = new Button();
+                switchFloorButton.Content = $"Floor {floorNumber}";
+                switchFloorButton.Tag = floorNumber;
+                switchFloorButton.Click += ClickSwitchFloorButton;
+                FloorButtonsPanel.Children.Add(switchFloorButton);
+            }
+
+            RefreshFloorView(false);
         }
 
         private void ClickSwitchFloorButton(object sender, RoutedEventArgs e)
@@ -313,7 +366,7 @@ namespace FireSimulator.App
                         {
                             cellRect.Fill = Brushes.Crimson;
                         }
-                        else if (cell.Element is OpenFloor && cell.Element.Flammability == 0.8) //furniture
+                        else if (cell.Element is Furniture)
                         {
                             cellRect.Fill = Brushes.SaddleBrown;
                         }
@@ -325,7 +378,7 @@ namespace FireSimulator.App
                         {
                             cellRect.Fill = Brushes.DarkOrchid;
                         }
-                        else if (cell.Element is OpenFloor && cell.Element.Flammability == 0.6) //door
+                        else if (cell.Element is Door)
                         {
                             cellRect.Fill = Brushes.Tan;
                         }
@@ -445,19 +498,7 @@ namespace FireSimulator.App
 
         private void ClickResetSimulationButton(object sender, RoutedEventArgs e)
         {
-            timer.Stop();
-            building = FloorPlanLoader.LoadBuilding(pathToBuildings, 1);
-            currentPath.Clear();
-            personFloorNumber = -1;
-            personX = -1;
-            personY = -1;
-            runningSim = false;
-            ManualIgnition.IsEnabled = true;
-            AutomaticKitchenIgnition.IsEnabled = true;
-            AutomaticElectricalIgnition.IsEnabled = true;
-            FireTypeSelector.SelectedIndex = 0;
-            FireTypeSelector.IsEnabled = true;
-            RefreshFloorView(false);
+            LoadSelectedBuilding(pathToBuildings);
         }
 
         private bool WhichFloorClicked(Point pos, out int floorNumber, out int x, out int y)

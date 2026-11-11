@@ -15,38 +15,11 @@
     <None Remove="NewFolder\**" />
   </ItemGroup>
 
-  <ItemGroup>
-    <None Remove="FloorPlans\Building1\Floor0.txt" />
-    <None Remove="FloorPlans\Building1\Floor1.txt" />
-    <None Remove="FloorPlans\Building1\Floor2.txt" />
-    <None Remove="FloorPlans\Building2\Floor0.txt" />
-    <None Remove="FloorPlans\Building2\Floor1.txt" />
-    <None Remove="FloorPlans\Building2\Floor2.txt" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="FloorPlans\Building2\Floor1.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Content Include="FloorPlans\Building1\Floor0.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="FloorPlans\Building1\Floor1.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="FloorPlans\Building1\Floor2.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="FloorPlans\Building2\Floor0.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-    <Content Include="FloorPlans\Building2\Floor2.txt">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
+	<ItemGroup>
+		<None Update="FloorPlans\**\Floor*.txt">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />

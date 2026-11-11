@@ -40,17 +40,17 @@ namespace FireSimulator.ConsoleApp
                         }
                         if (cell.Element is OpenFloor openFloor)
                         {
-                            if (openFloor.Flammability == 0.8)
+                            if (cell.Element is Furniture)
                             {
                                 Console.Write("U");
                                 continue;
                             }
-                            if (openFloor.Flammability == 0.6)
+                            if (cell.Element is Door)
                             {
                                 Console.Write("D");
                                 continue;
                             }
-                            if (openFloor.Flammability == 0.3)
+                            if (cell.Element is Kitchen)
                             {
                                 Console.Write("K");
                                 continue;
@@ -113,17 +113,17 @@ namespace FireSimulator.ConsoleApp
                             }
                             if (cell.Element is OpenFloor openFloor)
                             {
-                                if (openFloor.Flammability == 0.8)
+                                if (cell.Element is Furniture)
                                 {
                                     Console.Write("U");
                                     continue;
                                 }
-                                if (openFloor.Flammability == 0.6)
+                                if (cell.Element is Door)
                                 {
                                     Console.Write("D");
                                     continue;
                                 }
-                                if (openFloor.Flammability == 0.3)
+                                if (cell.Element is Kitchen)
                                 {
                                     Console.Write("K");
                                     continue;
@@ -193,15 +193,15 @@ namespace FireSimulator.ConsoleApp
                         }
                         else if (cell.Element is OpenFloor openFloor)
                         {
-                            if (openFloor.Flammability == 0.8)
+                            if (cell.Element is Furniture)
                             {
                                 Console.Write("U");
                             }
-                            else if (openFloor.Flammability == 0.6)
+                            if (cell.Element is Door)
                             {
                                 Console.Write("D");
                             }
-                            else if (openFloor.Flammability == 0.3)
+                            if (cell.Element is Kitchen)
                             {
                                 Console.Write("K");
                             }
@@ -277,7 +277,7 @@ namespace FireSimulator.ConsoleApp
             Console.WriteLine("Press any key to start the fire simulation.");
             Console.ReadKey(true);
 
-            building.GetFloor(0).Ignite(5, 3);
+            building.GetFloor(0).Ignite(17, 9);
 
             for (int step = 0; step < 1000; step++)
             {

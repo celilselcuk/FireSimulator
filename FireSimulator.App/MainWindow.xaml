@@ -9,6 +9,8 @@
     <Grid>
         <DockPanel>
             <StackPanel x:Name ="ControlPanel" DockPanel.Dock="Right" Background ="LightGreen" Width="180">
+                <TextBlock Text="Building"></TextBlock>
+                <ComboBox x:Name="BuildingSelector"></ComboBox>
                 <TextBlock Text="Fire Type"></TextBlock>
                 <ComboBox x:Name="FireTypeSelector"></ComboBox>
                 <Button
@@ -43,6 +45,7 @@
                 <RadioButton x:Name="ManualIgnition" Content="Manually start a fire" GroupName="FireOrigin" IsChecked="True"></RadioButton>
                 <RadioButton x:Name="AutomaticKitchenIgnition" Content="Automatic kitchen fire" GroupName="FireOrigin"></RadioButton>
                 <RadioButton x:Name="AutomaticElectricalIgnition" Content="Automatic electrical fire" GroupName="FireOrigin"></RadioButton>
+                <StackPanel x:Name="FloorButtonsPanel"></StackPanel>
             </StackPanel>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
