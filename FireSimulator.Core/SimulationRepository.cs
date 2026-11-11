@@ -155,9 +155,9 @@ namespace FireSimulator.Core
             transaction.Commit();
         }
 
-        public Dictionary<(int floorNumber, int x, int y), CellState> LoadFrame(int runId, int stepNumber)
+        public OwnHashtable<(int floorNumber, int x, int y), CellState> LoadFrame(int runId, int stepNumber)
         {
-            Dictionary<(int floorNumber, int x, int y), CellState> states = new Dictionary<(int floorNumber, int x, int y), CellState>();
+            OwnHashtable<(int floorNumber, int x, int y), CellState> states = new OwnHashtable<(int floorNumber, int x, int y), CellState>();
             using SqliteCommand command = connection.CreateCommand();
 
             command.CommandText = """

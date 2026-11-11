@@ -12,7 +12,9 @@ namespace FireSimulator.Core
         private readonly Cell[,] _cells;
 
         private readonly Random _rand;
-
+        private double FlashoverTemp = 500;
+        private int MinimumHotCells = 3;
+        public int? FlashoverStep { get; private set; }
         public Floor(int width, int height, double flammability, int? seed = null)
         {
             if (width <= 0)
@@ -73,6 +75,30 @@ namespace FireSimulator.Core
             _cells[x,y] = new Cell(element);
         }
 
+        public void CheckFlashover(int stepNumber)
+        {
+            if (FlashoverStep.HasValue) return;
+
+            int hotCells = 0;
+
+            for (int y = 0; y < Height; y++)
+            {
+                for (int x = 0; x < Width; x++)
+                {
+                    Cell cell = GetCell(x, y);
+
+                    if (cell.State == CellState.Unburned && cell.Element is not Outside && cell.Temperature > FlashoverTemp)
+                    {
+                        hotCells++;
+                        if (hotCells >= MinimumHotCells)
+                        {
+                            FlashoverStep = stepNumber;
+                            return;
+                        }
+                    }
+                }
+            }
+        }
 
         public void Ignite(int x, int y)
         {
@@ -81,9 +107,9 @@ namespace FireSimulator.Core
 
         public void UpdateHeat()
         {
-            double heatTransferRate = 0.085;
+            double heatTransferRate = 0.12;
             double coolingRate = 0.15;
-            double[,] heatDeltas = new double[Width, Height];
+            double[,] heatMap = new double[Width, Height];
 
             for (int y = 0; y < Height; y++)
             {
@@ -103,7 +129,7 @@ namespace FireSimulator.Core
                             rate = rate / Math.Sqrt(2);
                         }
 
-                        heatDeltas[neighbourX, neighbourY] += rate * (source.Temperature - target.Temperature);
+                        heatMap[neighbourX, neighbourY] += rate * (source.Temperature - target.Temperature);
                     }
                 }
             }
@@ -115,7 +141,7 @@ namespace FireSimulator.Core
                     Cell cell = GetCell(x, y);
                     if (cell.State == CellState.Burning) continue;
 
-                    cell.AddHeat(heatDeltas[x, y]);
+                    cell.AddHeat(heatMap[x, y]);
                     cell.CoolDown(cell.AmbientTemp, coolingRate);
                 }
             }
@@ -124,50 +150,33 @@ namespace FireSimulator.Core
         public void Step(FireType fireType) 
         {
             UpdateHeat();
-            List<(int x, int y)> exposedCells = new List<(int x, int y)>();
-            List<(int x, int y)> CellsToIgnite = new List<(int x, int y)>();
-
+            List<(int x, int y)> cellsToIgnite = new List<(int x, int y)>();
+            
             for (int y = 0; y < Height; y++)
             {
                 for (int x = 0; x < Width; x++)
                 {
-                    Cell cell = GetCell(x,y);
+                    Cell cell = GetCell(x, y);
 
-                    if (cell.State == CellState.Burning)
-                    {
-                        foreach(var (neighbourXPos, neighbourYPos) in GetNeighbours(x, y))
-                        {
-                            Cell neighbour = _cells[neighbourXPos, neighbourYPos]; //get neighbours already checks if the coords are valid so we dont need to reuse GetCell here
+                    if (cell.State != CellState.Unburned) continue;
 
-                            if (neighbour.State == CellState.Unburned)
-                            {
-                                var position = (neighbourXPos, neighbourYPos);
-                                if (!exposedCells.Contains(position))
-                                {
-                                    exposedCells.Add(position);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            foreach (var (x, y) in exposedCells)
-            {
-                Cell neighbour = _cells[x,y];
-                neighbour.Element.Expose();
+                    cell.Element.Expose(cell.Temperature);
+                    double degreesAboveIgnition = cell.Temperature - cell.Element.IgnitionTemperature;
 
-                if (neighbour.Element.canIgnite())
-                {
-                    double chanceToIgnite = neighbour.Element.Flammability * fireType.SpreadMultiplier;
+                    if (degreesAboveIgnition <= 0 || !cell.Element.canIgnite()) continue;
+
+                    double heatFactor = degreesAboveIgnition / 100;
+                    double chanceToIgnite = heatFactor * cell.Element.Flammability * fireType.SpreadMultiplier;
                     chanceToIgnite = Math.Clamp(chanceToIgnite, 0, 1);
+
                     if (_rand.NextDouble() < chanceToIgnite)
                     {
-                        CellsToIgnite.Add((x, y));
+                        cellsToIgnite.Add((x, y));
                     }
                 }
-
             }
-            foreach(var (x, y) in CellsToIgnite)
+
+            foreach(var (x, y) in cellsToIgnite)
             {
                 Ignite(x, y);
             }

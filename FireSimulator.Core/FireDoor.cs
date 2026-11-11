@@ -7,7 +7,7 @@ namespace FireSimulator.Core
     public class FireDoor : BuildingElement
     {
         private int ResTicks { get; }
-        private int exposureTick;
+        private double exposureTick;
 
         public override double Flammability
         {
@@ -19,15 +19,21 @@ namespace FireSimulator.Core
             get { return 8; }
         }
 
+        public override double IgnitionTemperature
+        {
+            get { return 350; }
+        }
         public FireDoor(int resTicks)
         {
             ResTicks = resTicks;
             exposureTick = 0;
         }
 
-        public override void Expose()
+        public override void Expose(double temp)
         {
-            exposureTick++;
+            double degreesAboveAmbient = Math.Max(0, temp - 20);
+            double damageThisTick = degreesAboveAmbient / (IgnitionTemperature - 20);
+            exposureTick += damageThisTick;
         }
 
         public override bool canIgnite()

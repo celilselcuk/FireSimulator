@@ -29,10 +29,10 @@ namespace FireSimulator.App
         private int personX = -1;
         private int personY = -1;
         private List<(int floorNumber, int x, int y)> currentPath = new();
-        private int cellSize = 20;
+        private int cellSize = 12;
+        private SolidColorBrush gridColour = new SolidColorBrush(Color.FromRgb(200, 200, 200));
         private Rectangle[,] rectangles = new Rectangle[0, 0];
         private DispatcherTimer timer;
-        private int simulationStep = 0;
         private string pathToBuildings = System.IO.Path.Combine(AppContext.BaseDirectory, "FloorPlans", "Building2");
         private bool runningSim = false;
         private TextBlock[] OverviewOfFloor;
@@ -94,6 +94,7 @@ namespace FireSimulator.App
             {
                 Floor floor = building.GetFloor(floorNumber);
                 int burningCellCount = 0;
+                double? maxUnburnedTemp = null;
 
                 for (int y = 0; y < floor.Height; y++)
                 {
@@ -104,16 +105,34 @@ namespace FireSimulator.App
                         {
                             burningCellCount++;
                         }
+                        else if (cell.State == CellState.Unburned && cell.Element is not Outside)
+                        {
+                            if (!maxUnburnedTemp.HasValue || cell.Temperature > maxUnburnedTemp.Value)
+                            {
+                                maxUnburnedTemp = cell.Temperature;
+                            }
+                        }
                     }
                 }
-                OverviewOfFloor[floorNumber].Text = $"Floor {floorNumber} has {burningCellCount} burning cells";
+                string tempText = "No unburned cells";
+                if (maxUnburnedTemp.HasValue)
+                {
+                    tempText = $"{maxUnburnedTemp.Value:F0}°C";
+                }
+
+                string flashoverText = "Not reached";
+                if (floor.FlashoverStep.HasValue)
+                {
+                    int step = floor.FlashoverStep.Value;
+                    double minutes = step * ((double)building.SecondsPerStep / 60.0);
+                    flashoverText = $"Step {step} ({minutes:0.#} min)";
+                }
+                OverviewOfFloor[floorNumber].Text = $"Floor {floorNumber} has {burningCellCount} burning cells\n Max unburned: {tempText}\n Flashover indicator: {flashoverText}";
             }
         }
         private void TimeTicker(object sender, EventArgs e)
         {
             building.Step();
-            simulationStep++;
-            SimulationFrameNumberText.Text = $"Simulation step: {simulationStep}";
             RefreshGrid();
         }
 
@@ -126,6 +145,8 @@ namespace FireSimulator.App
         private void CreateGrid()
         {
             Floor floor = building.GetFloor(currentFloorNumber);
+            FloorCanvas.Width = floor.Width * cellSize;
+            FloorCanvas.Height = floor.Height * cellSize;
             rectangles = new Rectangle[floor.Width, floor.Height];
 
             for (int y = 0; y < floor.Height; y++)
@@ -135,7 +156,7 @@ namespace FireSimulator.App
                     Rectangle cellRect = new Rectangle();
                     cellRect.Width = cellSize;
                     cellRect.Height = cellSize;
-                    cellRect.Stroke = Brushes.DarkGray;
+                    //cellRect.Stroke = Brushes.DarkGray;
                     Canvas.SetLeft(cellRect, x * cellSize);
                     Canvas.SetTop(cellRect, y * cellSize);
                     FloorCanvas.Children.Add(cellRect);
@@ -146,6 +167,8 @@ namespace FireSimulator.App
 
         private void RefreshGrid()
         {
+            TimeSpan elapsed = TimeSpan.FromSeconds(building.StepNumber * building.SecondsPerStep);
+            SimulationFrameNumberText.Text = $"Step {building.StepNumber} or {elapsed.TotalMinutes:0.#} min";            
             Floor floor = building.GetFloor(currentFloorNumber);
 
             for (int y = 0; y < floor.Height; y++)
@@ -154,6 +177,7 @@ namespace FireSimulator.App
                 {
                     Cell cell = floor.GetCell(x, y);
                     Rectangle cellRect = rectangles[x, y];
+                    cellRect.Stroke = null;
                     cellRect.ToolTip = null;
 
                     if (cell.Element is Outside)
@@ -219,6 +243,10 @@ namespace FireSimulator.App
                     else
                     {
                         cellRect.Fill = Brushes.LightGray;
+                        if (cell.Element is OpenFloor)
+                        {
+                            cellRect.Stroke = gridColour;
+                        }
                     }
                 }
             }
@@ -324,8 +352,6 @@ namespace FireSimulator.App
         private void ClickResetSimulationButton(object sender, RoutedEventArgs e)
         {
             timer.Stop();
-            simulationStep = 0;
-            SimulationFrameNumberText.Text = $"Simulation step: 0";
             building = FloorPlanLoader.LoadBuilding(pathToBuildings, 1);
             currentPath.Clear();
             personFloorNumber = -1;

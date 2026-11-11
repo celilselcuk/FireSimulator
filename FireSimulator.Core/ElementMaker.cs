@@ -17,9 +17,9 @@ namespace FireSimulator.Core
                 case '.':
                     return new OpenFloor(0.4);
                 case 'U': //for now furniture is just less flammable floors
-                    return new OpenFloor(0.8);
+                    return new OpenFloor(0.8, 140);
                 case 'D': //for now doors are just less flammable floors
-                    return new OpenFloor(0.6);
+                    return new OpenFloor(0.6, 195);
                 case 'E':
                     return new Exit();
                 case 'S':

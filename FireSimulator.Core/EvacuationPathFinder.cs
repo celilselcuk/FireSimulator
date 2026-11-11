@@ -8,10 +8,10 @@ namespace FireSimulator.Core
     {
         public static List<(int floorNumber, int x, int y)> PathFinding(Building building, int startFloorNumber, int startX, int startY)
         {
-            Dictionary<(int floorNumber, int x, int y), double> distances = new Dictionary<(int floorNumber, int x, int y), double>();
-            Dictionary<(int floorNumber, int x, int y), (int floorNumber, int x, int y)> previous = new Dictionary<(int floorNumber, int x, int y), (int floorNumber, int x, int y)>();
-            HashSet<(int floorNumber, int x, int y)> visited = new HashSet<(int floorNumber, int x, int y)>();
-            PriorityQueue<(int floorNumber, int x, int y), double> cellsToExplore = new PriorityQueue<(int floorNumber, int x, int y), double>();
+            OwnHashtable<(int floorNumber, int x, int y), double> distances = new OwnHashtable<(int floorNumber, int x, int y), double>();
+            OwnHashtable<(int floorNumber, int x, int y), (int floorNumber, int x, int y)> previous = new OwnHashtable<(int floorNumber, int x, int y), (int floorNumber, int x, int y)>();
+            OwnHashset<(int floorNumber, int x, int y)> visited = new OwnHashset<(int floorNumber, int x, int y)>();
+            OwnPriorityQueue<(int floorNumber, int x, int y), double> cellsToExplore = new OwnPriorityQueue<(int floorNumber, int x, int y), double>();
 
             for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
             {
@@ -150,7 +150,7 @@ namespace FireSimulator.Core
             return neighbours;
         }
 
-        private static List<(int floorNumber, int x, int y)> BuildPath(Dictionary<(int floorNumber, int x, int y), (int floorNumber, int x, int y)> previous, (int floorNumber, int x, int y) start, (int floorNumber,int x, int y) end)
+        private static List<(int floorNumber, int x, int y)> BuildPath(OwnHashtable<(int floorNumber, int x, int y), (int floorNumber, int x, int y)> previous, (int floorNumber, int x, int y) start, (int floorNumber,int x, int y) end)
         {
             List<(int floorNumber, int x, int y)> pathToExit = new List<(int floorNumber, int x, int y)>();
             (int floorNumber, int x, int y) currentPosition = end;

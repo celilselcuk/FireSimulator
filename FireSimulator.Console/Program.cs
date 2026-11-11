@@ -74,7 +74,7 @@ namespace FireSimulator.ConsoleApp
             }
         }
 
-        static void RenderSavedFrame(Building building, Dictionary<(int floorNumber, int x, int y), CellState> frame, int step)
+        static void RenderSavedFrame(Building building, OwnHashtable<(int floorNumber, int x, int y), CellState> frame, int step)
         {
             Console.WriteLine($"Loaded frame {step} from database");
             Console.WriteLine();
@@ -288,7 +288,7 @@ namespace FireSimulator.ConsoleApp
                 building.Step();
             }
 
-            //Dictionary<(int floorNumber, int x, int y), CellState> savedFrame = repo.LoadFrame(runId, 10);
+            //OwnHashtable<(int floorNumber, int x, int y), CellState> savedFrame = repo.LoadFrame(runId, 10);
             //Console.Clear();
             //RenderSavedFrame(building, savedFrame, 10);
 

@@ -10,6 +10,8 @@ namespace FireSimulator.Core
         private readonly Random verticalSpreadRandom;
 
         public int FloorCount { get { return floors.Count; } }
+        public int SecondsPerStep = 30;
+        public int StepNumber { get; private set; }
         public FireType currentFireType { get; set; } = new SolidFuelFire();
         public Building(List<Floor> tempFloors, int? seed = null)
         {
@@ -41,61 +43,62 @@ namespace FireSimulator.Core
 
         public void Step()
         {
-            foreach(Floor floor in floors) //internal spread within each floor
+            foreach (Floor floor in floors) //internal spread within each floor
             {
                 floor.Step(currentFireType);
             }
 
-            List<(int floorNumber, int x, int y)> stairwellsToIgnite = new List<(int floorNumber, int x, int y)>();
+            double heatTransferRate = 0.085;
+            double upwardRate = heatTransferRate * 2.0;
+            double downwardRate = heatTransferRate * 0.7;
 
-            for (int floorNumber = 0; floorNumber < floors.Count; floorNumber++)
+            List<(Cell landing, double heat)> heatToAdd = new List<(Cell landing, double heat)>();
+
+            for (int floorNumber = 0; floorNumber < FloorCount; floorNumber++)
             {
-                Floor currentFloor = floors[floorNumber];
-
-                for (int y = 0; y < currentFloor.Height; y++)
+                Floor floor = GetFloor(floorNumber);
+                for (int y = 0; y < floor.Height; y++)
                 {
-                    for (int x = 0; x < currentFloor.Width; x++)
+                    for (int x = 0; x < floor.Width; x++)
                     {
-                        Cell currentCell = currentFloor.GetCell(x, y);
+                        Cell source = floor.GetCell(x, y);
 
-                        if (currentCell.Element is Stairwell && currentCell.State == CellState.Burning)
+                        if (source.Element is not Stairwell || source.State != CellState.Burning)
                         {
-                            if (floorNumber + 1 < floors.Count) // looking at the floor above
-                            {
-                                Cell stairwellAbove = floors[floorNumber + 1].GetCell(x, y);
+                            continue;
+                        }
+                        if (floorNumber + 1 < FloorCount)
+                        {
+                            Cell above = GetFloor(floorNumber + 1).GetCell(x, y);
 
-                                if (stairwellAbove.Element is Stairwell && stairwellAbove.State == CellState.Unburned)
-                                {
-                                    double spreadUpChance = stairwellAbove.Element.Flammability * 2 * currentFireType.SpreadMultiplier;
-                                    spreadUpChance = Math.Clamp(spreadUpChance, 0, 1);
-                                    if (verticalSpreadRandom.NextDouble() < spreadUpChance)
-                                    {
-                                        stairwellsToIgnite.Add((floorNumber + 1, x, y));
-                                    }
-                                }
+                            if (above.Element is Stairwell && above.State != CellState.Burning)
+                            {
+                                double heat = upwardRate * (source.Temperature - above.Temperature);
+                                heatToAdd.Add((above, heat));
                             }
+                        }
+                        if (floorNumber > 0)
+                        {
+                            Cell below = GetFloor(floorNumber - 1).GetCell(x, y);
 
-                            if (floorNumber - 1 >= 0)
+                            if (below.Element is Stairwell && below.State != CellState.Burning)
                             {
-                                Cell stairwellBelow = floors[floorNumber - 1].GetCell(x, y);
-
-                                if (stairwellBelow.Element is Stairwell && stairwellBelow.State == CellState.Unburned)
-                                {
-                                    double spreadDownChance = stairwellBelow.Element.Flammability * 0.7 * currentFireType.SpreadMultiplier;
-                                    spreadDownChance = Math.Clamp(spreadDownChance, 0, 1);
-                                    if (verticalSpreadRandom.NextDouble() < spreadDownChance)
-                                    {
-                                        stairwellsToIgnite.Add((floorNumber - 1, x, y));
-                                    }
-                                }
+                                double heat = downwardRate * (source.Temperature - below.Temperature);
+                                heatToAdd.Add((below, heat));
                             }
                         }
                     }
                 }
             }
-            foreach((int floorNumber, int x, int y) position in stairwellsToIgnite)
+            foreach (var (landing, heat) in heatToAdd)
             {
-                floors[position.floorNumber].Ignite(position.x, position.y);
+                landing.AddHeat(heat);
+            }
+
+            StepNumber++;
+            foreach(Floor floor in floors)
+            {
+                floor.CheckFlashover(StepNumber);
             }
         }
     }

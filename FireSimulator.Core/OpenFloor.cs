@@ -7,9 +7,10 @@ namespace FireSimulator.Core
     public class OpenFloor : BuildingElement
     {
         public override double Flammability { get; }
+        public override double IgnitionTemperature { get; }
         public override int BurnDuration { get; }
 
-        public OpenFloor(double flammability)
+        public OpenFloor(double flammability, double ignitionTemperature = 180)
         {
             if (flammability < 0 || flammability > 1)
             {
@@ -17,7 +18,8 @@ namespace FireSimulator.Core
             }
 
             Flammability = flammability;
-            BurnDuration = 5;
+            IgnitionTemperature = ignitionTemperature;
+            BurnDuration = 10;
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Runtime.Versioning;
 using System.Text;
 
 namespace FireSimulator.Core
@@ -7,7 +8,7 @@ namespace FireSimulator.Core
     public abstract class BuildingElement
     {
         public abstract double Flammability { get; }
-
+        public virtual double IgnitionTemperature { get { return 180; } }
         public abstract int BurnDuration { get; }
 
         public virtual bool canBePassedThrough
@@ -20,7 +21,7 @@ namespace FireSimulator.Core
             return Flammability > 0;
         }
 
-        public virtual void Expose()
+        public virtual void Expose(double temp)
         {
         }
     }
