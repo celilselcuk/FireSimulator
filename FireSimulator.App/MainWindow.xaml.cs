@@ -25,7 +25,7 @@ namespace FireSimulator.App
     public partial class MainWindow : Window
     {
 
-        private Random RandomFire = new Random(1);
+        private Random RandomFire = new Random();
         private Building building;
         private int currentFloorNumber = 0;
         private bool singleFloorView = false;
@@ -36,15 +36,36 @@ namespace FireSimulator.App
         private int cellSize = 12;
         private int floorGap = 3;
         private SolidColorBrush gridColour = new SolidColorBrush(Color.FromRgb(200, 200, 200));
+        private SolidColorBrush[] heatTint = new SolidColorBrush[20];
         private List<Rectangle[,]> floorRectangles = new List<Rectangle[,]>();
         private DispatcherTimer timer;
         private string pathToBuildings = "";
         private bool runningSim = false;
         private TextBlock[] OverviewOfFloor;
 
+        private void CreateHeatBrushes()
+        {
+            Color cool = Color.FromRgb(235, 216, 184);
+            Color hot = Color.FromRgb(215, 65, 20);
+
+            for (int i = 0; i < heatTint.Length; i++)
+            {
+                double fraction = (double)i / (heatTint.Length - 1);
+
+                byte red = (byte)(cool.R + (hot.R - cool.R) * fraction);
+                byte green = (byte)(cool.G + (hot.G - cool.G) * fraction);
+                byte blue = (byte)(cool.B + (hot.B - cool.B) * fraction);
+
+                SolidColorBrush brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
+                brush.Freeze();
+                heatTint[i] = brush;
+            }
+        }
+
         public MainWindow()
         {
             InitializeComponent();
+            CreateHeatBrushes();
 
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMilliseconds(StepDelaySlider.Value);
@@ -158,7 +179,6 @@ namespace FireSimulator.App
             building = FloorPlanLoader.LoadBuilding(folderPath, 1);
             pathToBuildings = folderPath;
 
-            RandomFire = new Random(1);
             currentFloorNumber = 0;
             singleFloorView = false;
             runningSim = false;
@@ -303,7 +323,7 @@ namespace FireSimulator.App
         {
 
             TimeSpan elapsed = TimeSpan.FromSeconds(building.StepNumber * building.SecondsPerStep);
-            SimulationFrameNumberText.Text = $"Step {building.StepNumber} or {elapsed.TotalMinutes:0.#} min";
+            SimulationFrameNumberText.Text = $"Step {building.StepNumber} or {elapsed.TotalMinutes:0.#} minutes passed";
             for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
             {
                 if (singleFloorView && floorNumber != currentFloorNumber)
@@ -320,6 +340,7 @@ namespace FireSimulator.App
                         Cell cell = floor.GetCell(x, y);
                         Rectangle cellRect = rectangles[x, y];
                         Brush? desiredColour = null;
+                        Brush desiredFill;
                         cellRect.ToolTip = null;
 
                         if (cell.Element is Outside)
@@ -329,66 +350,80 @@ namespace FireSimulator.App
                         }
                         cellRect.Visibility = Visibility.Visible;
 
-                        cellRect.ToolTip = $"{cell.Element.GetType().Name} · {cell.State}\nTemperature: {cell.Temperature:F0} °C";
+                        cellRect.ToolTip = $"{cell.Element.GetType().Name} {cell.State}\nTemperature: {cell.Temperature:F0} °C";
 
                         if (cell.State == CellState.Burning)
                         {
                             if (building.currentFireType is FlammableLiquidFire)
                             {
-                                cellRect.Fill = Brushes.Red;
+                                desiredFill = Brushes.Red;
                             }
                             else if (building.currentFireType is CookingOilFire)
                             {
-                                cellRect.Fill = Brushes.Gold;
+                                desiredFill = Brushes.Gold;
                             }
                             else
                             {
-                                cellRect.Fill = Brushes.Orange; //solid fuel fire
+                                desiredFill = Brushes.Orange; //solid fuel fire
                             }
                         }
                         else if (cell.State == CellState.BurnedOut)
                         {
-                            cellRect.Fill = Brushes.Black;
+                            desiredFill = Brushes.Black;
                         }
                         else if (cell.Element is Wall)
                         {
-                            cellRect.Fill = Brushes.DimGray;
+                            desiredFill = Brushes.DimGray;
                         }
                         else if (cell.Element is Stairwell)
                         {
-                            cellRect.Fill = Brushes.SteelBlue;
+                            desiredFill = Brushes.SteelBlue;
                         }
                         else if (cell.Element is Exit)
                         {
-                            cellRect.Fill = Brushes.ForestGreen;
+                            desiredFill = Brushes.ForestGreen;
                         }
                         else if (cell.Element is FireDoor)
                         {
-                            cellRect.Fill = Brushes.Crimson;
+                            desiredFill = Brushes.Crimson;
                         }
                         else if (cell.Element is Furniture)
                         {
-                            cellRect.Fill = Brushes.SaddleBrown;
+                            desiredFill = Brushes.SaddleBrown;
                         }
                         else if (cell.Element is Kitchen)
                         {
-                            cellRect.Fill = Brushes.Beige;
+                            desiredFill = Brushes.Beige;
                         }
                         else if (cell.Element is ElectricalObject)
                         {
-                            cellRect.Fill = Brushes.DarkOrchid;
+                            desiredFill = Brushes.DarkOrchid;
                         }
                         else if (cell.Element is Door)
                         {
-                            cellRect.Fill = Brushes.Tan;
+                            desiredFill = Brushes.Tan;
                         }
                         else
                         {
-                            cellRect.Fill = Brushes.LightGray;
+                            desiredFill = Brushes.LightGray;
                             if (cell.Element is OpenFloor)
                             {
                                 desiredColour = gridColour;
                             }
+                        }
+
+                        if (cell.State == CellState.Unburned && cell.Temperature >= 40 && cell.Element.canIgnite())
+                        {
+                            double rise = cell.Temperature - cell.AmbientTemp;
+                            double riseToIgnition = cell.Element.IgnitionTemperature - cell.AmbientTemp;
+                            double fraction = Math.Clamp(rise / riseToIgnition, 0, 1);
+
+                            int index = (int)(fraction * (heatTint.Length - 1));
+                            desiredFill = heatTint[index];
+                        }
+                        if (!ReferenceEquals(cellRect.Fill, desiredFill))
+                        {
+                            cellRect.Fill = desiredFill;
                         }
                         if (!ReferenceEquals(cellRect.Stroke, desiredColour))
                         {
@@ -547,7 +582,6 @@ namespace FireSimulator.App
             if (!WhichFloorClicked(pos, out floorNumber, out x, out y))
             {
                 System.Media.SystemSounds.Beep.Play();
-                MessageBox.Show("You cant burn the screen gng");
                 return;
             }
             else if (floorNumber == personFloorNumber && x == personX && y == personY)
@@ -583,7 +617,6 @@ namespace FireSimulator.App
             if (!WhichFloorClicked(pos, out floorNumber, out x, out y))
             {
                 System.Media.SystemSounds.Beep.Play();
-                MessageBox.Show("Pick a tile silly");
                 return;
             }
             if (timer.IsEnabled && floorNumber != currentFloorNumber)
@@ -595,7 +628,6 @@ namespace FireSimulator.App
             if (!floor.GetCell(x, y).Element.canBePassedThrough)
             {
                 System.Media.SystemSounds.Beep.Play();
-                MessageBox.Show("A person can't spawn in a wall");
                 return;
             }
 
@@ -654,7 +686,8 @@ namespace FireSimulator.App
             if (cellsToIgnite.Count == 0)
             {
                 System.Media.SystemSounds.Beep.Play();
-                MessageBox.Show("There are no kitchen cells or they've all burnt away");
+                if (electricalButtonPressed) MessageBox.Show("There are no electrical cells");
+                else MessageBox.Show("There are no kitchen cells or they've all burnt away");
                 return false;
             }
 

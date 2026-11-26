@@ -16,7 +16,7 @@ namespace FireSimulator.Core
         public Building(List<Floor> tempFloors, int? seed = null)
         {
             if (tempFloors == null) throw new ArgumentNullException(nameof(tempFloors));
-            if (tempFloors.Count == 0) throw new ArgumentException("How can a building have 0 floors bud", nameof(tempFloors));
+            if (tempFloors.Count == 0) throw new ArgumentException("How can a building have 0 floors", nameof(tempFloors));
 
             int expectedWidth = tempFloors[0].Width;
             int expectedHeight = tempFloors[0].Height;

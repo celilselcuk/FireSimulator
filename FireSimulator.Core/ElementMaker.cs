@@ -13,7 +13,7 @@ namespace FireSimulator.Core
                 case '#':
                     return new Wall();
                 case 'F':
-                    return new FireDoor(10);
+                    return new FireDoor(60);
                 case '.':
                     return new OpenFloor(0.4);
                 case 'U':

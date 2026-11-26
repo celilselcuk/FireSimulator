@@ -8,11 +8,28 @@
         Title="Fire Simulator" Height="800" Width="1200">
     <Grid>
         <DockPanel>
-            <StackPanel x:Name ="ControlPanel" DockPanel.Dock="Right" Background ="LightGreen" Width="180">
-                <TextBlock Text="Building"></TextBlock>
+            <StackPanel x:Name ="ControlPanel" DockPanel.Dock="Right" Background ="#332C2C" Width="180">
+                <TextBlock Text="Building" FontWeight="Bold" Foreground="White"></TextBlock>
                 <ComboBox x:Name="BuildingSelector"></ComboBox>
-                <TextBlock Text="Fire Type"></TextBlock>
+                <TextBlock Text="Fire Type" FontWeight="Bold" Margin="0, 10,4 ,4" Foreground="White"></TextBlock>
                 <ComboBox x:Name="FireTypeSelector"></ComboBox>
+
+                <TextBlock Text="Fire Overview" FontWeight="Bold" Margin="0,10,4,4" Foreground="White"></TextBlock>
+                <StackPanel x:Name="OverviewPanel">
+                    <StackPanel.Resources>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="TextWrapping" Value="Wrap"></Setter>
+                            <Setter Property="Margin" Value="0,0,0,10"></Setter>
+                            <Setter Property="Foreground" Value="OrangeRed"></Setter>
+                        </Style>
+                    </StackPanel.Resources>
+                </StackPanel>
+
+                <RadioButton x:Name="ManualIgnition" Content="Manually start a fire" GroupName="FireOrigin" IsChecked="True" Foreground="White"></RadioButton>
+                <RadioButton x:Name="AutomaticKitchenIgnition" Content="Automatic kitchen fire" GroupName="FireOrigin" Foreground="White"></RadioButton>
+                <RadioButton x:Name="AutomaticElectricalIgnition" Content="Automatic electrical fire" GroupName="FireOrigin" Foreground="White"></RadioButton>
+
+                <TextBlock Text=""></TextBlock>
                 <Button
                     Content="Start Simulation" Click="ClickStartSimulationButton">
                 </Button>
@@ -25,33 +42,18 @@
                 <Button
                     Content="Show Evacuation Path" Click="ClickShowEvacPathButton">
                 </Button>
-
-                <TextBlock x:Name="RouteInfo" Margin="4,8" TextWrapping="Wrap"></TextBlock>
-                <TextBlock x:Name="SimulationFrameNumberText" Text="Simulation Step: 0" Margin="0,4,4,6"></TextBlock>
-                <TextBlock Text="Step delay (ms)"></TextBlock>
-                <Slider x:Name="StepDelaySlider" Minimum="50" Maximum="1000" Value="350" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ChangeStepDelay"></Slider>
-                <TextBlock Text="{Binding ElementName=StepDelaySlider, Path=Value}"></TextBlock>
-                
-                <TextBlock Text="Fire Overview" FontWeight="Bold" Margin="0,10,4,4"></TextBlock>
-                <StackPanel x:Name="OverviewPanel" Margin="4,0">
-                    <StackPanel.Resources>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="TextWrapping" Value="Wrap"></Setter>
-                            <Setter Property="Margin" Value="0,0,0,8"></Setter>
-                        </Style>
-                    </StackPanel.Resources>
-                </StackPanel>
-
-                <RadioButton x:Name="ManualIgnition" Content="Manually start a fire" GroupName="FireOrigin" IsChecked="True"></RadioButton>
-                <RadioButton x:Name="AutomaticKitchenIgnition" Content="Automatic kitchen fire" GroupName="FireOrigin"></RadioButton>
-                <RadioButton x:Name="AutomaticElectricalIgnition" Content="Automatic electrical fire" GroupName="FireOrigin"></RadioButton>
                 <StackPanel x:Name="FloorButtonsPanel"></StackPanel>
+
+                <TextBlock x:Name="RouteInfo" Margin="4,10" TextWrapping="Wrap" Foreground="Cyan" ></TextBlock>
+                <TextBlock Text="Timer (steps/min)" FontWeight="Bold" Foreground="White"></TextBlock>
+                <TextBlock x:Name="SimulationFrameNumberText" Margin="0,4,4,6" Foreground="White"></TextBlock>
+                <TextBlock Text="Step delay (ms)" FontWeight="Bold" Foreground="White"></TextBlock>
+                <Slider x:Name="StepDelaySlider" Minimum="50" Maximum="1000" Value="350" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ChangeStepDelay" Foreground="White"></Slider>
+                <TextBlock Text="{Binding ElementName=StepDelaySlider, Path=Value}" Foreground="White"></TextBlock>
             </StackPanel>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
-                <Canvas x:Name="FloorCanvas" Background="Transparent" MouseLeftButtonDown="BurnFloorButton" MouseRightButtonDown="PlacePersonButton">
-                    <!--stuff-->
-                </Canvas>
+                <Canvas x:Name="FloorCanvas" Background="Transparent" MouseLeftButtonDown="BurnFloorButton" MouseRightButtonDown="PlacePersonButton"></Canvas>
             </ScrollViewer>
         </DockPanel>
     </Grid>
