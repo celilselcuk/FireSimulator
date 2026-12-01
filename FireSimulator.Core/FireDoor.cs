@@ -21,7 +21,7 @@ namespace FireSimulator.Core
 
         public override double IgnitionTemperature
         {
-            get { return 350; }
+            get { return 400; }
         }
         public FireDoor(int resTicks)
         {
