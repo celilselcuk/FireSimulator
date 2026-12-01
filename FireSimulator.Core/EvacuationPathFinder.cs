@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -101,11 +101,16 @@ namespace FireSimulator.Core
         {
             if (cell.State == CellState.BurnedOut)
             {
-                return 10;
+                return cell.Temperature;
             }
             if (cell.State == CellState.Burning)
             {
-                return 1000;
+                return 1500;
+            }
+            if (cell.State == CellState.Unburned)
+            {
+                if (cell.Temperature <= 25) return 1;
+                else return cell.Temperature;
             }
             return 1;
         }
