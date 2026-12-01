@@ -16,7 +16,7 @@ namespace FireSimulator.Core
 
         public override int BurnDuration
         {
-            get { return 8; }
+            get { return 15; }
         }
 
         public override double IgnitionTemperature

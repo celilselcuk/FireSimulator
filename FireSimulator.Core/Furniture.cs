@@ -6,7 +6,7 @@ namespace FireSimulator.Core
 {
     public class Furniture : OpenFloor
     {
-        public Furniture() : base(0.8, 250)
+        public Furniture() : base(0.8, 225)
         {
         }
     }

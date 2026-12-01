@@ -25,7 +25,7 @@ namespace FireSimulator.Core
                 case 'S':
                     return new Stairwell();
                 case 'K':
-                    return new Kitchen(0.5);
+                    return new Kitchen(0.3);
                 case 'T':
                     return new ElectricalObject();
                 case '_':

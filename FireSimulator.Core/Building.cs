@@ -12,7 +12,7 @@ namespace FireSimulator.Core
         public int FloorCount { get { return floors.Count; } }
         public int SecondsPerStep = 30;
         public int StepNumber { get; private set; }
-        public FireType currentFireType { get; set; } = new SolidFuelFire();
+        public FireType currentFireType { get; set; } = new SolidCombustibleFire();
         public Building(List<Floor> tempFloors, int? seed = null)
         {
             if (tempFloors == null) throw new ArgumentNullException(nameof(tempFloors));

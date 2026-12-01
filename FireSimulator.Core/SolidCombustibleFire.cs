@@ -4,9 +4,9 @@ using System.Text;
 
 namespace FireSimulator.Core
 {
-    public class SolidFuelFire :FireType
+    public class SolidCombustibleFire :FireType
     {
-        public override string Name => "Class A - Solid fuel";
+        public override string Name => "Class A - Solid Combustible";
         public override double SpreadMultiplier => 1;
     }
 }

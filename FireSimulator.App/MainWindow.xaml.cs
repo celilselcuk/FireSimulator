@@ -37,6 +37,7 @@ namespace FireSimulator.App
         private int floorGap = 3;
         private SolidColorBrush gridColour = new SolidColorBrush(Color.FromRgb(200, 200, 200));
         private SolidColorBrush[] heatTint = new SolidColorBrush[20];
+        private SolidColorBrush[] charcoalTint = new SolidColorBrush[20];
         private List<Rectangle[,]> floorRectangles = new List<Rectangle[,]>();
         private DispatcherTimer timer;
         private string pathToBuildings = "";
@@ -62,17 +63,37 @@ namespace FireSimulator.App
             }
         }
 
+        private void CreateCharcoalBrushes()
+        {
+            Color cool = Color.FromRgb(25, 25, 25);
+            Color hot = Color.FromRgb(140, 44, 21);
+
+            for (int i =0; i < charcoalTint.Length; i++)
+            {
+                double fraction = (double)i / (charcoalTint.Length - 1);
+
+                byte red = (byte)(cool.R + (hot.R - cool.R) * fraction);
+                byte green = (byte)(cool.G + (hot.G - cool.G) * fraction);
+                byte blue = (byte)(cool.B + (hot.B - cool.B) * fraction);
+
+                SolidColorBrush brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
+                brush.Freeze();
+                charcoalTint[i] = brush;
+            }
+        }
+
         public MainWindow()
         {
             InitializeComponent();
             CreateHeatBrushes();
+            CreateCharcoalBrushes();
 
             timer = new DispatcherTimer();
             timer.Interval = TimeSpan.FromMilliseconds(StepDelaySlider.Value);
             timer.Tick += TimeTicker;
 
             FireTypeSelector.DisplayMemberPath = nameof(FireType.Name);
-            FireTypeSelector.Items.Add(new SolidFuelFire());
+            FireTypeSelector.Items.Add(new SolidCombustibleFire());
             FireTypeSelector.Items.Add(new FlammableLiquidFire());
             FireTypeSelector.Items.Add(new CookingOilFire());
             FireTypeSelector.SelectionChanged += ChangeFireType;
@@ -364,12 +385,16 @@ namespace FireSimulator.App
                             }
                             else
                             {
-                                desiredFill = Brushes.Orange; //solid fuel fire
+                                desiredFill = Brushes.Orange; //solid combustible fire
                             }
                         }
                         else if (cell.State == CellState.BurnedOut)
                         {
-                            desiredFill = Brushes.Black;
+                            double remaingingHeat = cell.Temperature - cell.AmbientTemp;
+                            double fraction = Math.Clamp(remaingingHeat / (cell.BurningTemp - cell.AmbientTemp), 0, 1);
+
+                            int index = (int)(fraction * (charcoalTint.Length - 1));
+                            desiredFill = charcoalTint[index];
                         }
                         else if (cell.Element is Wall)
                         {

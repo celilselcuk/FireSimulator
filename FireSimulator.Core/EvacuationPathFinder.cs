@@ -109,7 +109,7 @@ namespace FireSimulator.Core
             }
             if (cell.State == CellState.Unburned)
             {
-                if (cell.Temperature <= 25) return 1;
+                if (cell.Temperature <= 45) return 1;
                 else return cell.Temperature;
             }
             return 1;
