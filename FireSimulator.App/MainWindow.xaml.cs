@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -484,7 +484,7 @@ namespace FireSimulator.App
                 Floor floor = building.GetFloor(cell.floorNumber);
                 if (floor.GetCell(cell.x, cell.y).State == CellState.Burning)
                 {
-                    MessageBox.Show("be careful ur going through fire");
+                    information.Add("Be careful you are going through fire");
                     break;
                 }
             }
