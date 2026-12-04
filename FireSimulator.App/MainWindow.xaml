@@ -8,7 +8,7 @@
         Title="Fire Simulator" Height="800" Width="1200">
     <Grid>
         <DockPanel>
-            <StackPanel x:Name ="ControlPanel" DockPanel.Dock="Right" Background ="#332C2C" Width="180">
+            <StackPanel x:Name ="ControlPanel" DockPanel.Dock="Right" Background ="#332C2C" Width="200">
                 <TextBlock Text="Building" FontWeight="Bold" Foreground="White"></TextBlock>
                 <ComboBox x:Name="BuildingSelector"></ComboBox>
                 <TextBlock Text="Fire Type" FontWeight="Bold" Margin="0, 10,4 ,4" Foreground="White"></TextBlock>
@@ -21,10 +21,12 @@
                             <Setter Property="TextWrapping" Value="Wrap"></Setter>
                             <Setter Property="Margin" Value="0,0,0,10"></Setter>
                             <Setter Property="Foreground" Value="OrangeRed"></Setter>
+                            <Setter Property="FontWeight" Value="Bold"></Setter>
                         </Style>
                     </StackPanel.Resources>
                 </StackPanel>
-
+                <TextBlock x:Name="DamageCostText" Text="Total Damage Cost: $0" Margin ="0,0,0,10" Foreground="Yellow" FontWeight="Bold"></TextBlock>
+                
                 <RadioButton x:Name="ManualIgnition" Content="Manually start a fire" GroupName="FireOrigin" IsChecked="True" Foreground="White"></RadioButton>
                 <RadioButton x:Name="AutomaticKitchenIgnition" Content="Automatic kitchen fire" GroupName="FireOrigin" Foreground="White"></RadioButton>
                 <RadioButton x:Name="AutomaticElectricalIgnition" Content="Automatic electrical fire" GroupName="FireOrigin" Foreground="White"></RadioButton>
@@ -44,7 +46,7 @@
                 </Button>
                 <StackPanel x:Name="FloorButtonsPanel"></StackPanel>
 
-                <TextBlock x:Name="RouteInfo" Margin="4,10" TextWrapping="Wrap" Foreground="Cyan" ></TextBlock>
+                <TextBlock x:Name="RouteInfo" Margin="4,10" FontWeight="Bold" TextWrapping="Wrap" Foreground="Cyan" ></TextBlock>
                 <TextBlock Text="Timer (steps/min)" FontWeight="Bold" Foreground="White"></TextBlock>
                 <TextBlock x:Name="SimulationFrameNumberText" Margin="0,4,4,6" Foreground="White"></TextBlock>
                 <TextBlock Text="Step delay (ms)" FontWeight="Bold" Foreground="White"></TextBlock>

@@ -10,7 +10,7 @@ namespace FireSimulator.Core
         public abstract double Flammability { get; }
         public virtual double IgnitionTemperature { get { return 180; } }
         public abstract int BurnDuration { get; }
-
+        public virtual int MonetaryCost { get { return 0; } }
         public virtual bool canBePassedThrough
         {
             get { return true; }

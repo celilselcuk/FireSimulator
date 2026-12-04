@@ -9,5 +9,9 @@ namespace FireSimulator.Core
         public Furniture() : base(0.8, 225)
         {
         }
+        public override int MonetaryCost
+        {
+            get { return 200; }
+        }
     }
 }

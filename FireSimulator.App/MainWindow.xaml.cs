@@ -147,6 +147,8 @@ namespace FireSimulator.App
 
         private void UpdateFloorOverview()
         {
+            int totalDamageCost = 0;
+            
             for (int floorNumber = building.FloorCount - 1; floorNumber >= 0; floorNumber--)
             {
                 Floor floor = building.GetFloor(floorNumber);
@@ -158,6 +160,10 @@ namespace FireSimulator.App
                     for (int x = 0; x < floor.Width; x++)
                     {
                         Cell cell = floor.GetCell(x, y);
+                        if (cell.State == CellState.BurnedOut)
+                        {
+                            totalDamageCost += cell.Element.MonetaryCost;
+                        }
                         if (cell.State == CellState.Burning)
                         {
                             burningCellCount++;
@@ -186,6 +192,7 @@ namespace FireSimulator.App
                 }
                 OverviewOfFloor[floorNumber].Text = $"Floor {floorNumber} has {burningCellCount} burning cells\n Max unburned: {tempText}\n Flashover indicator: {flashoverText}";
             }
+            DamageCostText.Text = $"Total Damage Cost: £{totalDamageCost:N0}";
         }
         private void TimeTicker(object sender, EventArgs e)
         {
@@ -427,6 +434,16 @@ namespace FireSimulator.App
                         else if (cell.Element is Door)
                         {
                             desiredFill = Brushes.Tan;
+                        }
+                        else if (cell.Element is Carpet)
+                        {
+                            desiredFill = Brushes.RosyBrown;
+                            desiredColour = gridColour;
+                        }
+                        else if (cell.Element is Vinyl)
+                        {
+                            desiredFill = Brushes.LightSlateGray;
+                            desiredColour = gridColour;
                         }
                         else
                         {

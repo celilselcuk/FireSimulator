@@ -9,17 +9,26 @@ namespace FireSimulator.Core
         public override double Flammability { get; }
         public override double IgnitionTemperature { get; }
         public override int BurnDuration { get; }
+        public override int MonetaryCost
+        {
+            get { return 10; }
+        }
 
-        public OpenFloor(double flammability, double ignitionTemperature = 180)
+        public OpenFloor(double flammability, double ignitionTemperature = 180, int burnDuration = 10)
         {
             if (flammability < 0 || flammability > 1)
             {
                 throw new ArgumentOutOfRangeException(nameof(flammability), "Flammability has to be between 0 and 1");
             }
 
+            if (burnDuration <=0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(burnDuration), "Burn duration has to be greater than 0");
+            }
+
             Flammability = flammability;
             IgnitionTemperature = ignitionTemperature;
-            BurnDuration = 10;
+            BurnDuration = burnDuration;
         }
     }
 }

@@ -16,6 +16,10 @@ namespace FireSimulator.Core
                     return new FireDoor(60);
                 case '.':
                     return new OpenFloor(0.4);
+                case 'C':
+                    return new Carpet();
+                case 'V':
+                    return new Vinyl();
                 case 'U':
                     return new Furniture();
                 case 'D':

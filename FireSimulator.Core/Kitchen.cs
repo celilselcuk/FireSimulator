@@ -9,5 +9,9 @@ namespace FireSimulator.Core
         public Kitchen(double flammability) : base(0.3)
         {
         }
+        public override int MonetaryCost
+        {
+            get { return 900; }
+        }
     }
 }

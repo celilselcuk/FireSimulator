@@ -9,5 +9,9 @@ namespace FireSimulator.Core
         public Door() : base(0.6, 250)
         {
         }
+        public override int MonetaryCost
+        {
+            get { return 120; }
+        }
     }
 }

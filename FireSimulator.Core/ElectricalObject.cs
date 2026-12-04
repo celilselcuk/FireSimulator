@@ -9,5 +9,10 @@ namespace FireSimulator.Core
         public ElectricalObject() : base(0.65)
         {
         }
+
+        public override int MonetaryCost
+        {
+            get { return 500; }
+        }
     }
 }

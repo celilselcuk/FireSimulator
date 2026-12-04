@@ -38,6 +38,17 @@ namespace FireSimulator.ConsoleApp
                             Console.Write("F");
                             continue;
                         }
+                        if (cell.Element is Carpet)
+                        {
+                            Console.Write("C");
+                            continue;
+                        }
+
+                        if (cell.Element is Vinyl)
+                        {
+                            Console.Write("V");
+                            continue;
+                        }
                         if (cell.Element is OpenFloor openFloor)
                         {
                             if (cell.Element is Furniture)
@@ -109,6 +120,17 @@ namespace FireSimulator.ConsoleApp
                             if (cell.Element is FireDoor)
                             {
                                 Console.Write("F");
+                                continue;
+                            }
+                            if (cell.Element is Carpet)
+                            {
+                                Console.Write("C");
+                                continue;
+                            }
+
+                            if (cell.Element is Vinyl)
+                            {
+                                Console.Write("V");
                                 continue;
                             }
                             if (cell.Element is OpenFloor openFloor)
@@ -191,19 +213,27 @@ namespace FireSimulator.ConsoleApp
                         {
                             Console.Write("X");
                         }
-                        else if (cell.Element is OpenFloor openFloor)
+                        else if (cell.Element is OpenFloor)
                         {
                             if (cell.Element is Furniture)
                             {
                                 Console.Write("U");
                             }
-                            if (cell.Element is Door)
+                            else if (cell.Element is Door)
                             {
                                 Console.Write("D");
                             }
-                            if (cell.Element is Kitchen)
+                            else if (cell.Element is Kitchen)
                             {
                                 Console.Write("K");
+                            }
+                            else if (cell.Element is Carpet)
+                            {
+                                Console.Write("C");
+                            }
+                            else if (cell.Element is Vinyl)
+                            {
+                                Console.Write("V");
                             }
                             else
                             {
