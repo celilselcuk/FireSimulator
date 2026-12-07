@@ -11,7 +11,7 @@ namespace FireSimulator.Core
         public override int BurnDuration { get; }
         public override int MonetaryCost
         {
-            get { return 10; }
+            get { return 800; }
         }
 
         public OpenFloor(double flammability, double ignitionTemperature = 180, int burnDuration = 10)
