@@ -25,7 +25,7 @@ namespace FireSimulator.Core
         }
         public override int MonetaryCost
         {
-            get { return 450; }
+            get { return 1100; }
         }
         public FireDoor(int resTicks)
         {
