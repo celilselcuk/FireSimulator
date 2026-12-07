@@ -192,7 +192,7 @@ namespace FireSimulator.App
                 }
                 OverviewOfFloor[floorNumber].Text = $"Floor {floorNumber} has {burningCellCount} burning cells\n Max unburned: {tempText}\n Flashover indicator: {flashoverText}";
             }
-            DamageCostText.Text = $"Total Damage Cost: £{totalDamageCost:N0}";
+            DamageCostText.Text = $"Interior Damage Cost: £{totalDamageCost:N0}";
         }
         private void TimeTicker(object sender, EventArgs e)
         {
