@@ -1,4 +1,4 @@
-﻿<Window x:Class="FireSimulator.App.MainWindow"
+<Window x:Class="FireSimulator.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -47,11 +47,16 @@
                 <StackPanel x:Name="FloorButtonsPanel"></StackPanel>
 
                 <TextBlock x:Name="RouteInfo" Margin="4,10" FontWeight="Bold" TextWrapping="Wrap" Foreground="Cyan" ></TextBlock>
+                
                 <TextBlock Text="Timer (steps/min)" FontWeight="Bold" Foreground="White"></TextBlock>
                 <TextBlock x:Name="SimulationFrameNumberText" Margin="0,4,4,6" Foreground="White"></TextBlock>
+                
                 <TextBlock Text="Step delay (ms)" FontWeight="Bold" Foreground="White"></TextBlock>
                 <Slider x:Name="StepDelaySlider" Minimum="50" Maximum="1000" Value="350" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="ChangeStepDelay" Foreground="White"></Slider>
                 <TextBlock Text="{Binding ElementName=StepDelaySlider, Path=Value}" Foreground="White"></TextBlock>
+
+                <TextBlock Text="Controls" FontWeight="Bold" Foreground="White" Margin="0,10,0,0"></TextBlock>
+                <TextBlock Text="LMB to place a fire. RMB to place a person." Foreground="White" TextWrapping="Wrap" Margin="0,4,0,0"></TextBlock>
             </StackPanel>
 
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
