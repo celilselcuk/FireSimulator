@@ -26,6 +26,11 @@ namespace FireSimulator.Core
                 throw new ArgumentOutOfRangeException(nameof(burnDuration), "Burn duration has to be greater than 0");
             }
 
+            if (ignitionTemperature <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ignitionTemperature), "Iginition temperature has to be greater than 0");
+            }
+
             Flammability = flammability;
             IgnitionTemperature = ignitionTemperature;
             BurnDuration = burnDuration;
