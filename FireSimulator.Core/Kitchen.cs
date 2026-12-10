@@ -6,7 +6,7 @@ namespace FireSimulator.Core
 {
     public class Kitchen : OpenFloor
     {
-        public Kitchen(double flammability) : base(0.3)
+        public Kitchen(double flammability) : base(flammability)
         {
         }
         public override int MonetaryCost
