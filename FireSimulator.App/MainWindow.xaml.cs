@@ -39,7 +39,14 @@ namespace FireSimulator.App
         private SolidColorBrush[] heatTint = new SolidColorBrush[20];
         private SolidColorBrush[] charcoalTint = new SolidColorBrush[20];
         private List<Rectangle[,]> floorRectangles = new List<Rectangle[,]>();
+        private List<BaseElementCharacteristics[,]> floorAppearances = new List<BaseElementCharacteristics[,]>();
         private DispatcherTimer timer;
+        private SimulationRepository repo;
+        private int currentRunId = -1;
+        private int currentLayoutId = -1;
+        private bool programUpdatingPlaybackSlider = false;
+        private int playbackStepNum = -1; //-1 meaning live view, otherwise that step frame is being viewed
+        private bool evacuationPathRequested = false;
         private string pathToBuildings = "";
         private bool runningSim = false;
         private TextBlock[] OverviewOfFloor;
@@ -85,6 +92,8 @@ namespace FireSimulator.App
         public MainWindow()
         {
             InitializeComponent();
+            string databasePath = System.IO.Path.Combine(AppContext.BaseDirectory, "simulation.db");
+            repo = new SimulationRepository(databasePath);
             CreateHeatBrushes();
             CreateCharcoalBrushes();
 
@@ -145,7 +154,7 @@ namespace FireSimulator.App
             }
         }
 
-        private void UpdateFloorOverview()
+        private void UpdateFloorOverview(OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)>? recordedFrame = null)
         {
             int totalDamageCost = 0;
             
@@ -160,19 +169,34 @@ namespace FireSimulator.App
                     for (int x = 0; x < floor.Width; x++)
                     {
                         Cell cell = floor.GetCell(x, y);
-                        if (cell.State == CellState.BurnedOut)
+                        CellState state;
+                        double temperature;
+
+                        if (recordedFrame is null)
+                        {
+                            state = cell.State;
+                            temperature = cell.Temperature;
+                        }
+                        else
+                        {
+                            var recordedCell = recordedFrame[(floorNumber, x, y)];
+                            state = recordedCell.state;
+                            temperature = recordedCell.temperature;
+                        }
+
+                        if (state == CellState.BurnedOut)
                         {
                             totalDamageCost += cell.Element.MonetaryCost;
                         }
-                        if (cell.State == CellState.Burning)
+                        if (state == CellState.Burning)
                         {
                             burningCellCount++;
                         }
-                        else if (cell.State == CellState.Unburned && cell.Element is not Outside)
+                        else if (state == CellState.Unburned && cell.Element is not Outside)
                         {
-                            if (!maxUnburnedTemp.HasValue || cell.Temperature > maxUnburnedTemp.Value)
+                            if (!maxUnburnedTemp.HasValue || temperature > maxUnburnedTemp.Value)
                             {
-                                maxUnburnedTemp = cell.Temperature;
+                                maxUnburnedTemp = temperature;
                             }
                         }
                     }
@@ -187,25 +211,68 @@ namespace FireSimulator.App
                 if (floor.FlashoverStep.HasValue)
                 {
                     int step = floor.FlashoverStep.Value;
-                    double minutes = step * ((double)building.SecondsPerStep / 60.0);
-                    flashoverText = $"Step {step} ({minutes:0.#} min)";
+                    if (recordedFrame is null || step <= playbackStepNum)
+                    {
+                        double minutes = step * ((double)building.SecondsPerStep / 60.0);
+                        flashoverText = $"Step {step} ({minutes:0.#} min)";
+                    }
+                    
                 }
                 OverviewOfFloor[floorNumber].Text = $"Floor {floorNumber} has {burningCellCount} burning cells\n Max unburned: {tempText}\n Flashover indicator: {flashoverText}";
             }
             DamageCostText.Text = $"Interior Damage Cost: £{totalDamageCost:N0}";
         }
+
+        private void UpdatePlaybackSlider()
+        {
+            programUpdatingPlaybackSlider = true;
+
+            try
+            {
+                PlaybackSlider.Maximum = building.StepNumber;
+                if (timer.IsEnabled)
+                {
+                    PlaybackSlider.Value = building.StepNumber;
+                }
+            }
+            finally
+            {
+                programUpdatingPlaybackSlider = false;
+            }
+        }
+
         private void TimeTicker(object sender, EventArgs e)
         {
             building.Step();
+            repo.SaveFrame(currentRunId, building.StepNumber, building);
+            UpdatePlaybackSlider();
             RefreshGrid();
         }
 
         private void LoadSelectedBuilding(string folderPath)
         {
             timer.Stop();
-
+            currentRunId = -1;
+            playbackStepNum = -1;
+            PlaybackSlider.Maximum = 0;
+            PlaybackSlider.Value = 0;
             building = FloorPlanLoader.LoadBuilding(folderPath, 1);
             pathToBuildings = folderPath;
+
+            List<string> floorLayouts = new List<string>();
+
+            for (int floorNum = 0; floorNum < building.FloorCount; floorNum++)
+            {
+                string floorPath = System.IO.Path.Combine(folderPath, $"Floor{floorNum}.txt");
+                string floorText = File.ReadAllText(floorPath);
+                floorLayouts.Add(floorText);
+            }
+
+            string floorSeparator = Environment.NewLine + "------FLOOR------" + Environment.NewLine;
+            string layoutText = string.Join(floorSeparator, floorLayouts);
+            string buildingName = new DirectoryInfo(folderPath).Name;
+
+            currentLayoutId = repo.SaveLayout(buildingName, building.GetFloor(0).Width, building.GetFloor(0).Height, layoutText);
 
             currentFloorNumber = 0;
             singleFloorView = false;
@@ -214,6 +281,7 @@ namespace FireSimulator.App
             personX = -1;
             personY = -1;
             currentPath.Clear();
+            evacuationPathRequested = false;
 
             ManualIgnition.IsEnabled = true;
             AutomaticKitchenIgnition.IsEnabled = true;
@@ -237,6 +305,7 @@ namespace FireSimulator.App
             }
 
             RefreshFloorView(false);
+            CaptureAppearancesOfTiles();
         }
 
         private void ClickSwitchFloorButton(object sender, RoutedEventArgs e)
@@ -256,6 +325,39 @@ namespace FireSimulator.App
             }
             return top;
         }
+
+        private void CaptureAppearancesOfTiles()
+        {
+            floorAppearances.Clear();
+            for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
+            {
+                Floor floor = building.GetFloor(floorNumber);
+                Rectangle[,] rectangles = floorRectangles[floorNumber];
+
+                BaseElementCharacteristics[,] appearances = new BaseElementCharacteristics[floor.Width, floor.Height];
+
+                for (int y = 0; y < floor.Height; y++)
+                {
+                    for (int x = 0; x < floor.Width; x++)
+                    {
+                        Cell cell = floor.GetCell(x, y);
+                        Rectangle cellRect = rectangles[x, y];
+
+                        Brush normalFill = cellRect.Fill;
+
+                        if (cell.Element is Outside)
+                        {
+                            normalFill = Brushes.Transparent;
+                        }
+
+                        appearances[x, y] = new BaseElementCharacteristics(cell.Element.GetType().Name, normalFill, cellRect.Stroke, cell.Element is Outside, cell.Element.Flammability > 0, cell.Element.IgnitionTemperature, cell.AmbientTemp, cell.BurningTemp);
+                    }
+                }
+
+                floorAppearances.Add(appearances);
+            }
+        }
+
         private void CreateGrid()
         {
             FloorCanvas.Children.Clear();
@@ -345,8 +447,149 @@ namespace FireSimulator.App
 
             FloorCanvas.Width = canvasWidth;
             FloorCanvas.Height = canvasHeight;
-            RefreshGrid();
+            if (playbackStepNum >= 0)
+            {
+                ShowRecordedStep(playbackStepNum);
+            }
+            else
+            {
+                RefreshGrid();
+            }
         }
+
+        private void ShowRecordedStep(int stepNumber)
+        {
+            if (currentRunId == -1)
+            {
+                return;
+            }
+
+            var frame = repo.LoadFrame(currentRunId, stepNumber);
+
+            if (frame.Count == 0 )
+            {
+                return;
+            }
+
+            playbackStepNum = stepNumber;
+
+            Brush fireBrush = Brushes.Orange;
+
+            if (building.currentFireType is FlammableLiquidFire)
+            {
+                fireBrush = Brushes.Red;
+
+            }
+            else if (building.currentFireType is CookingOilFire)
+            {
+                fireBrush = Brushes.Gold;
+            }
+
+            for (int floorNumber = 0; floorNumber < floorRectangles.Count; floorNumber++)
+            {
+                if (singleFloorView && floorNumber != currentFloorNumber) continue;
+                RenderRecordedFloor(floorNumber, frame, fireBrush);
+            }
+
+            if (evacuationPathRequested)
+            {
+                currentPath = EvacuationPathFinder.PathFinding(
+                    building, personFloorNumber, personX, personY, frame);
+
+                foreach (var position in currentPath)
+                {
+                    Rectangle[,] routeFloor = floorRectangles[position.floorNumber];
+                    routeFloor[position.x, position.y].Fill = Brushes.Cyan;
+                }
+
+                UpdateRouteInfo(frame);
+                if(currentPath.Count == 0)
+                {
+                    RouteInfo.Text = "No route to exit the building was found";
+                }
+            }
+
+            if (personFloorNumber >= 0 && personX >= 0 && personY >= 0)
+            {
+                Rectangle[,] personFloor = floorRectangles[personFloorNumber];
+                personFloor[personX, personY].Fill = Brushes.Magenta;
+            }
+
+            UpdateFloorOverview(frame);
+            double minutes = stepNumber * building.SecondsPerStep / 60.0;
+            SimulationFrameNumberText.Text = $"Playback: Step {stepNumber} ({minutes:0.#} minutes)";
+        }
+
+        private void RenderRecordedFloor(int floorNumber, OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)> frame, Brush fireBrush)
+        {
+            Rectangle[,] rectangles = floorRectangles[floorNumber];
+            BaseElementCharacteristics[,] appearances =  floorAppearances[floorNumber];
+
+            for (int y = 0; y < rectangles.GetLength(1); y++)
+            {
+                for (int x = 0; x < rectangles.GetLength(0); x++)
+                {
+                    Rectangle cellRect = rectangles[x, y];
+                    BaseElementCharacteristics appearance = appearances[x, y];
+                    if (appearance.IsOutside)
+                    {
+                        cellRect.Visibility = Visibility.Hidden;
+                        continue;
+
+                    }
+                    else
+                    {
+                        cellRect.Visibility = Visibility.Visible;
+                    }
+
+                    CellState state = frame[(floorNumber, x, y)].state;
+                    double temperature = frame[(floorNumber, x, y)].temperature;
+
+                    Brush desiredFill = appearance.NormalFill;
+                    Brush? desiredStroke = null;
+
+                    if (state == CellState.Burning)
+                    {
+                        desiredFill = fireBrush;
+                    }
+                    else if (state == CellState.BurnedOut)
+                    {
+                        double remainingHeat = temperature - appearance.AmbientTemperature;
+                        double fullHeat = appearance.BurningTemperature - appearance.AmbientTemperature;
+                        double fraction = Math.Clamp(remainingHeat / fullHeat, 0, 1);
+
+                        int index = (int)(fraction * (charcoalTint.Length - 1));
+                        desiredFill = charcoalTint[index];
+                    }
+                    else if (state == CellState.Unburned)
+                    {
+                        desiredStroke = appearance.NormalStroke;
+
+                        if (temperature >= 40 && appearance.CanBurn)
+                        {
+                            double rise = temperature - appearance.AmbientTemperature;
+                            double riseToIgnition = appearance.IgnitionTemperature - appearance.AmbientTemperature;
+                            double fraction = Math.Clamp(rise / riseToIgnition, 0, 1);
+                            int index = (int)(fraction * (heatTint.Length - 1));
+                            desiredFill = heatTint[index];
+                        }
+                    }
+                    if (!ReferenceEquals(cellRect.Fill, desiredFill))
+                    {
+                        cellRect.Fill = desiredFill;
+                    }
+
+                    if (!ReferenceEquals(cellRect.Stroke, desiredStroke))
+                    {
+                        cellRect.Stroke = desiredStroke;
+                    }
+
+                    cellRect.ToolTip = $"{appearance.ElementName} {state}\nTemperature: {temperature:F0} °C";
+                }
+            }
+        }
+
+
         private void RefreshGrid()
         {
 
@@ -454,7 +697,7 @@ namespace FireSimulator.App
                             }
                         }
 
-                        if (cell.State == CellState.Unburned && cell.Temperature >= 40 && cell.Element.canIgnite())
+                        if (cell.State == CellState.Unburned && cell.Temperature >= 40 && cell.Element.Flammability > 0)
                         {
                             double rise = cell.Temperature - cell.AmbientTemp;
                             double riseToIgnition = cell.Element.IgnitionTemperature - cell.AmbientTemp;
@@ -489,7 +732,7 @@ namespace FireSimulator.App
             UpdateRouteInfo();
             UpdateFloorOverview();
         }
-        private void UpdateRouteInfo()
+        private void UpdateRouteInfo(OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)>? recordedFrame = null)
         {
             if (currentPath.Count == 0)
             {
@@ -498,7 +741,7 @@ namespace FireSimulator.App
             }
 
             List<string> information = new List<string>();
-            information.Add($"Route to leave building requires {currentPath.Count} steps");
+            information.Add($"Route to leave building requires {currentPath.Count-1} steps");
 
             for (int i = 0; i < currentPath.Count - 1; i++)
             {
@@ -523,8 +766,19 @@ namespace FireSimulator.App
 
             foreach (var cell in currentPath)
             {
-                Floor floor = building.GetFloor(cell.floorNumber);
-                if (floor.GetCell(cell.x, cell.y).State == CellState.Burning)
+                CellState state;
+
+                if (recordedFrame is null)
+                {
+                    Floor floor = building.GetFloor(cell.floorNumber);
+                    state = floor.GetCell(cell.x, cell.y).State;
+                }
+                else
+                {
+                    state = recordedFrame[cell].state;
+                }
+
+                if (state == CellState.Burning)
                 {
                     information.Add("Be careful you are going through fire");
                     break;
@@ -533,6 +787,37 @@ namespace FireSimulator.App
             RouteInfo.Text = string.Join(Environment.NewLine, information);
         }
 
+        private void ChangePlaybackStep(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (programUpdatingPlaybackSlider || currentRunId == -1)
+            {
+                return;
+            }
+
+            timer.Stop();
+
+            if (singleFloorView)
+            {
+                RefreshFloorView(false);
+            }
+
+            int stepNumber = (int)e.NewValue;
+
+            if (stepNumber == PlaybackSlider.Maximum)
+            {
+                playbackStepNum = -1;
+                if (evacuationPathRequested)
+                {
+                    currentPath = EvacuationPathFinder.PathFinding(
+                        building, personFloorNumber, personX, personY);
+                }
+                RefreshGrid();
+            }
+            else
+            {
+                ShowRecordedStep(stepNumber);
+            }
+        }
         private void ChangeStepDelay(object sender, RoutedPropertyChangedEventArgs<double> e)
         {
             if (timer == null)
@@ -540,6 +825,35 @@ namespace FireSimulator.App
                 return;
             }
             timer.Interval = TimeSpan.FromMilliseconds(e.NewValue);
+        }
+
+        private void StartRecordingForDB()
+        {
+            int originFloor = -1;
+            int originX = -1;
+            int originY = -1;
+
+            for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
+            {
+                Floor floor = building.GetFloor(floorNumber);
+
+                for (int y = 0; y < floor.Height; y++)
+                {
+                    for (int x = 0; x < floor.Width; x++)
+                    {
+                        Cell cell = floor.GetCell(x, y);
+                        if (cell.State == CellState.Burning && originFloor == -1)
+                        {
+                            originFloor = floorNumber;
+                            originX = x;
+                            originY = y;
+                        }
+                    }
+                }
+            }
+
+            currentRunId = repo.StartRun(currentLayoutId, 1, originFloor, originX, originY);
+            repo.SaveFrame(currentRunId, building.StepNumber, building);
         }
 
         private void ClickStartSimulationButton(object sender, RoutedEventArgs e)
@@ -555,6 +869,7 @@ namespace FireSimulator.App
                     return;
                 }
 
+                StartRecordingForDB();
                 runningSim = true;
                 ManualIgnition.IsEnabled = false;
                 AutomaticKitchenIgnition.IsEnabled = false;
@@ -563,6 +878,8 @@ namespace FireSimulator.App
             }
 
             currentPath.Clear();
+            evacuationPathRequested = false;
+            playbackStepNum = -1;
             timer.Start();
             RefreshFloorView(true);
         }
@@ -638,6 +955,12 @@ namespace FireSimulator.App
                 MessageBox.Show("You can't manually start a fire when an automatic fire is selected");
                 return;
             }
+            else if (PlaybackSlider.Value < PlaybackSlider.Maximum)
+            {
+                System.Media.SystemSounds.Beep.Play();
+                MessageBox.Show("To start a fire, return to the live simulation");
+                return;
+            }
 
             Floor floor = building.GetFloor(floorNumber);
             floor.Ignite(x, y);
@@ -645,6 +968,7 @@ namespace FireSimulator.App
             {
                 currentFloorNumber = floorNumber;
                 currentPath.Clear();
+                evacuationPathRequested = false;
                 RefreshFloorView(true);
             }
         }
@@ -677,22 +1001,42 @@ namespace FireSimulator.App
             personX = x;
             personY = y;
             currentPath.Clear();
-            RefreshGrid();
+            evacuationPathRequested = false;
+            RouteInfo.Text = "";
+
+            if (playbackStepNum >= 0)
+            {
+                ShowRecordedStep(playbackStepNum);
+            }
+            else
+            {
+                RefreshGrid();
+            }
         }
 
         private void ClickShowEvacPathButton(object sender, RoutedEventArgs e)
         {
             timer.Stop();
-            RefreshFloorView(false);
+            
             if (personFloorNumber == -1 || personX == -1 || personY == -1)
             {
                 MessageBox.Show("Please select the person's location first by right clicking a tile on the floor");
                 return;
             }
 
-            currentPath = EvacuationPathFinder.PathFinding(building, personFloorNumber, personX, personY);
-            RefreshGrid();
-            if (currentPath.Count == 0) RouteInfo.Text = "No route to exit is possible from this location";
+            evacuationPathRequested = true;
+
+            if (playbackStepNum >= 0)
+            {
+                ShowRecordedStep(playbackStepNum);
+            }
+            else
+            {
+                RefreshFloorView(false);
+                currentPath = EvacuationPathFinder.PathFinding(building, personFloorNumber, personX, personY);
+                RefreshGrid();
+                if (currentPath.Count == 0) RouteInfo.Text = "No route to exit is possible from this location";
+            }
         }
 
         private List<(int floorNumber, int x, int y)> FindIgnitionCells(bool electricalButtonPressed)

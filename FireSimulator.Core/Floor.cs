@@ -176,11 +176,6 @@ namespace FireSimulator.Core
                 }
             }
 
-            foreach(var (x, y) in cellsToIgnite)
-            {
-                Ignite(x, y);
-            }
-
             for (int y = 0; y < Height; y++)
             {
                 for (int x = 0; x < Width; x++)
@@ -188,6 +183,11 @@ namespace FireSimulator.Core
                     Cell cell = GetCell(x, y);
                     cell.Tick();
                 }
+            }
+
+            foreach (var (x, y) in cellsToIgnite)
+            {
+                Ignite(x, y);
             }
         }
 

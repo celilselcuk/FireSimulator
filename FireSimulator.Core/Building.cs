@@ -7,8 +7,6 @@ namespace FireSimulator.Core
     public class Building
     {
         private readonly List<Floor> floors;
-        private readonly Random verticalSpreadRandom;
-
         public int FloorCount { get { return floors.Count; } }
         public int SecondsPerStep = 30;
         public int StepNumber { get; private set; }
@@ -27,9 +25,6 @@ namespace FireSimulator.Core
             }
 
             floors = tempFloors;
-
-            if (seed.HasValue) verticalSpreadRandom = new Random(seed.Value);
-            else verticalSpreadRandom = new Random();
         }
 
         public Floor GetFloor(int floorNumber)

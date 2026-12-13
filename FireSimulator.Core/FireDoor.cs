@@ -8,7 +8,7 @@ namespace FireSimulator.Core
     {
         private int ResTicks { get; }
         private double exposureTick;
-
+        private double resistanceTemp = 800;
         public override double Flammability
         {
             get { return 0.2; }
@@ -36,7 +36,7 @@ namespace FireSimulator.Core
         public override void Expose(double temp)
         {
             double degreesAboveAmbient = Math.Max(0, temp - 20);
-            double damageThisTick = degreesAboveAmbient / (IgnitionTemperature - 20);
+            double damageThisTick = degreesAboveAmbient / (resistanceTemp - 20);
             exposureTick += damageThisTick;
         }
 

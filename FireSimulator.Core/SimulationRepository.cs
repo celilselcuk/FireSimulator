@@ -55,6 +55,7 @@ namespace FireSimulator.Core
                     X INTEGER,
                     Y INTEGER,
                     State INTEGER,
+                    Temperature REAL,
                     PRIMARY KEY (FrameId, FloorNumber, X, Y),
                     FOREIGN KEY (FrameId)
                         REFERENCES Frame(FrameId)
@@ -125,8 +126,8 @@ namespace FireSimulator.Core
             cellCommand.Transaction = transaction;
 
             cellCommand.CommandText = """
-                INSERT INTO CellStates(FrameId, FloorNumber, X, Y, State)
-                VALUES ($frameId, $floorNumber, $x, $y, $state);
+                INSERT INTO CellStates(FrameId, FloorNumber, X, Y, State, Temperature)
+                VALUES ($frameId, $floorNumber, $x, $y, $state, $temperature);
                 """;
 
             cellCommand.Parameters.AddWithValue("$frameId", frameId);
@@ -134,6 +135,7 @@ namespace FireSimulator.Core
             cellCommand.Parameters.AddWithValue("$x", 0);
             cellCommand.Parameters.AddWithValue("$y", 0);
             cellCommand.Parameters.AddWithValue("$state", 0);
+            cellCommand.Parameters.AddWithValue("$temperature", 0.0);
 
             for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
             {
@@ -148,6 +150,7 @@ namespace FireSimulator.Core
                         cellCommand.Parameters["$x"].Value = x;
                         cellCommand.Parameters["$y"].Value = y;
                         cellCommand.Parameters["$state"].Value = (int)cell.State;
+                        cellCommand.Parameters["$temperature"].Value = cell.Temperature;
                         cellCommand.ExecuteNonQuery();
                     }
                 }
@@ -155,21 +158,23 @@ namespace FireSimulator.Core
             transaction.Commit();
         }
 
-        public OwnHashtable<(int floorNumber, int x, int y), CellState> LoadFrame(int runId, int stepNumber)
+        public OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)> LoadFrame(int runId, int stepNumber, int selectedFloor = -1)
         {
-            OwnHashtable<(int floorNumber, int x, int y), CellState> states = new OwnHashtable<(int floorNumber, int x, int y), CellState>();
+            OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)> states = new OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)>();
             using SqliteCommand command = connection.CreateCommand();
 
             command.CommandText = """
-                SELECT CellStates.FloorNumber, CellStates.X, CellStates.Y, CellStates.State
+                SELECT CellStates.FloorNumber, CellStates.X, CellStates.Y, CellStates.State, CellStates.Temperature
                 FROM CellStates
                 INNER JOIN Frame on CellStates.FrameId = Frame.FrameID
                 WHERE Frame.RunId = $runId
-                AND Frame.StepNumber = $stepNumber;
+                AND Frame.StepNumber = $stepNumber
+                AND ($selectedFloor = -1 OR CellStates.FloorNumber = $selectedFloor)
                 """;
 
             command.Parameters.AddWithValue("$runId", runId);
             command.Parameters.AddWithValue("$stepNumber", stepNumber);
+            command.Parameters.AddWithValue("$selectedFloor", selectedFloor);
 
             using SqliteDataReader reader = command.ExecuteReader();
 
@@ -179,7 +184,8 @@ namespace FireSimulator.Core
                 int x = reader.GetInt32(1);
                 int y = reader.GetInt32(2);
                 CellState state = (CellState)reader.GetInt32(3);
-                states.Add((floorNumber, x, y), state);
+                double temperature = reader.GetDouble(4);
+                states.Add((floorNumber, x, y), (state, temperature));
             }
             return states;
         }

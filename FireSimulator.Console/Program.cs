@@ -85,7 +85,7 @@ namespace FireSimulator.ConsoleApp
             }
         }
 
-        static void RenderSavedFrame(Building building, OwnHashtable<(int floorNumber, int x, int y), CellState> frame, int step)
+        static void RenderSavedFrame(Building building, OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)> frame, int step)
         {
             Console.WriteLine($"Loaded frame {step} from database");
             Console.WriteLine();
@@ -98,7 +98,7 @@ namespace FireSimulator.ConsoleApp
                     for (int x = 0; x < floor.Width; x++)
                     {
                         Cell cell = floor.GetCell(x, y);
-                        CellState state = frame[(floorNumber, x, y)];
+                        CellState state = frame[(floorNumber, x, y)].state;
 
                         if (state == CellState.Unburned)
                         {
@@ -267,58 +267,39 @@ namespace FireSimulator.ConsoleApp
             //int personX = 15;
             //int personY = 3;
 
-            //List<(int floorNumber, int x, int y)> pathToExit = EvacuationPathFinder.PathFinding(building, personFloorLocation, personX, personY);
-            //Console.Clear();
-            //if (pathToExit.Count == 0) Console.WriteLine("No route to exit");
-            //else
-            //{
-            //    Console.WriteLine($"Route found with {pathToExit.Count} cells");
-            //    foreach (var cell in pathToExit)
-            //    {
-            //        Floor floor = building.GetFloor(cell.floorNumber);
-            //        if (floor.GetCell(cell.x, cell.y).State == CellState.Burning)
-            //        {
-            //            Console.WriteLine("be careful ur going through fire");
-            //            break;
-            //        }
-            //    }
-            //    RenderWithPath(building, pathToExit);
-            //}
+            List<string> floorLayouts = new List<string>();
 
-            //List<string> floorLayouts = new List<string>();
+            for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
+            {
+                string floorPath = Path.Combine(buildingFolderPath, $"Floor{floorNumber}.txt");
+                string floorText = File.ReadAllText(floorPath);
+                floorLayouts.Add(floorText);
+            }
 
-            //for (int floorNumber = 0; floorNumber < building.FloorCount; floorNumber++)
-            //{
-            //    string floorPath = Path.Combine(buildingFolderPath, $"Floor{floorNumber}.txt");
-            //    string floorText = File.ReadAllText(floorPath);
-            //    floorLayouts.Add(floorText);
-            //}
+            string separator = Environment.NewLine + "-------FLOOR-------"+ Environment.NewLine;
+            string layoutText = string.Join(separator, floorLayouts);
 
-            //string floorSep = Environment.NewLine + "---FLOOR---" + Environment.NewLine;
-            //string layoutText = string.Join(floorSep, floorLayouts);
+            string dbPath = Path.Combine(AppContext.BaseDirectory, "simulation.db");
+            SimulationRepository repo = new SimulationRepository(dbPath);
 
-            //string dbPath = "simulation.db";
-            //if (File.Exists(dbPath)) File.Delete(dbPath);
-            //var repo = new SimulationRepository(dbPath);
-
-            //int layoutId = repo.SaveLayout("Building #1", building.GetFloor(0).Width, building.GetFloor(0).Height, layoutText);
-            //int runId = repo.StartRun(layoutId, seed, 0, 5, 3);
+            int layoutId = repo.SaveLayout("Building #2", building.GetFloor(0).Width, building.GetFloor(0).Height, layoutText);
+            int runId = repo.StartRun(layoutId, seed, 0, 17, 9);
 
             Console.WriteLine("Press any key to start the fire simulation.");
             Console.ReadKey(true);
 
             building.GetFloor(0).Ignite(17, 9);
 
-            for (int step = 0; step < 1000; step++)
+            for (int step = 0; step < 20; step++)
             {
                 Console.Clear();
                 RenderBuilding(building, step);
-                //repo.SaveFrame(runId, step, building);
+                repo.SaveFrame(runId, step, building);
                 Console.ReadKey();
                 building.Step();
             }
 
-            //OwnHashtable<(int floorNumber, int x, int y), CellState> savedFrame = repo.LoadFrame(runId, 10);
+            //OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)> savedFrame = repo.LoadFrame(runId, 10);
             //Console.Clear();
             //RenderSavedFrame(building, savedFrame, 10);
 

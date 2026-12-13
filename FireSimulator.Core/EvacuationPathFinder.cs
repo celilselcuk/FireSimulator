@@ -6,7 +6,7 @@ namespace FireSimulator.Core
 {
     public static class EvacuationPathFinder
     {
-        public static List<(int floorNumber, int x, int y)> PathFinding(Building building, int startFloorNumber, int startX, int startY)
+        public static List<(int floorNumber, int x, int y)> PathFinding(Building building, int startFloorNumber, int startX, int startY, OwnHashtable<(int floorNumber, int x, int y), (CellState state, double temperature)>? recordedFrame = null)
         {
             OwnHashtable<(int floorNumber, int x, int y), double> distances = new OwnHashtable<(int floorNumber, int x, int y), double>();
             OwnHashtable<(int floorNumber, int x, int y), (int floorNumber, int x, int y)> previous = new OwnHashtable<(int floorNumber, int x, int y), (int floorNumber, int x, int y)>();
@@ -71,8 +71,6 @@ namespace FireSimulator.Core
                         continue;
                     }
 
-                    //double movementCost = Cost(neighbourCell);
-                    //double newDistance = distances[currentCellPosition] + movementCost;
                     bool isDiagonal = (neighbourPosition.x != currentCellPosition.x) && (neighbourPosition.y != currentCellPosition.y);
                     double lengthOfStep = 1;
                     if (neighbourPosition.floorNumber == currentCellPosition.floorNumber)
@@ -84,7 +82,20 @@ namespace FireSimulator.Core
                         lengthOfStep = 2;
                     }
 
-                    double newDistance = distances[currentCellPosition] + Cost(neighbourCell) * lengthOfStep;
+                    double movementCost;
+
+                    if (recordedFrame == null)
+                    {
+                        movementCost = Cost(neighbourCell.State, neighbourCell.Temperature);
+                    }
+                    else
+                    {
+                        var recordedCell = recordedFrame[neighbourPosition];
+
+                        movementCost = Cost(recordedCell.state, recordedCell.temperature);
+                    }
+
+                    double newDistance = distances[currentCellPosition] + movementCost * lengthOfStep;
 
                     if (newDistance < distances[neighbourPosition])
                     {
@@ -97,20 +108,22 @@ namespace FireSimulator.Core
             return new List<(int floorNumber, int x, int y)>();
         }
 
-        private static double Cost(Cell cell)
+        private static double Cost(CellState state, double temperature)
         {
-            if (cell.State == CellState.BurnedOut)
+            int minimumBurntCost = 20;
+
+            if (state == CellState.BurnedOut)
             {
-                return cell.Temperature;
+                return Math.Max(minimumBurntCost, temperature);
             }
-            if (cell.State == CellState.Burning)
+            if (state == CellState.Burning)
             {
                 return 1500;
             }
-            if (cell.State == CellState.Unburned)
+            if (state == CellState.Unburned)
             {
-                if (cell.Temperature <= 45) return 1;
-                else return cell.Temperature;
+                if (temperature < 40) return 1;
+                else return temperature;
             }
             return 1;
         }
