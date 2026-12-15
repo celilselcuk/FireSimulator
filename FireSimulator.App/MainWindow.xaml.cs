@@ -241,7 +241,7 @@ namespace FireSimulator.App
             }
         }
 
-        private void TimeTicker(object sender, EventArgs e)
+        private void TimeTicker(object? sender, EventArgs e)
         {
             building.Step();
             repo.SaveFrame(currentRunId, building.StepNumber, building);
